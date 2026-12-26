@@ -1,0 +1,22 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "Foundation",
+  "description": "Coherence-First Foundation: a Lean 4 oscillator spine, proof library and open research laboratory for laws of intelligence.",
+  "version": "0.1.0-draft",
+  "license": [
+    "https://spdx.org/licenses/Apache-2.0",
+    "https://spdx.org/licenses/AGPL-3.0-only.html",
+    "https://spdx.org/licenses/CC-BY-4.0.html"
+  ],
+  "codeRepository": "https://github.com/docxology/Foundation",
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Michael",
+      "familyName": "Sharpe",
+      "affiliation": "Project 89 / Green Loom Association"
+    }
+  ],
+  "dateCreated": "2026-12-26"
+}

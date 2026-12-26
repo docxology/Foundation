@@ -132,3 +132,17 @@ guide quotes a different total.
 Bring a proof, a failed reproduction, a question or a clearer explanation. [Open an issue](https://github.com/project-89/Foundation/issues/new) or [submit a change](CONTRIBUTING.md). To find collaborators across projects, visit [Coherence Lattice](https://coherence.greenloom.org/contribute/).
 
 [Mission](https://coherence.greenloom.org/mission/) · [Research methods](docs/METHODOLOGY.md) · [Stewardship](docs/governance/STEWARDSHIP.md) · [Agent guide](AGENTS.md) · [Licenses](LICENSE) · [Cite Foundation](CITATION.cff)
+
+
+## Repository standard and verification
+
+Foundation follows the [docxology public-repository standard](docs/repository-standard.md).
+Start with the [combined documentation index](docs/documentation-index.md), the
+[verification guide](docs/verification.md), and the [standard manuscript companion](docs/manuscript/README.md).
+The lightweight standard checks are run with `./run.sh`; the full Lean/Mathlib
+checks remain in the existing `foundation-ci.yml` workflow and require the
+prerequisites documented in [docs/verification.md](docs/verification.md).
+
+Metadata: [CITATION.cff](CITATION.cff) · [LICENSE](LICENSE) (Apache-2.0 proofs,
+CC-BY-4.0 documentation, AGPL-3.0-only scripts) · [CHANGELOG.md](CHANGELOG.md) ·
+[CONTRIBUTING.md](CONTRIBUTING.md).

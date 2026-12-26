@@ -1,0 +1,39 @@
+paper:
+  title: "Coherence-First Foundation: Lean 4 Oscillator Spine and Resonant Organism"
+  subtitle: "Repository companion: proof library, evidence boundaries, and verification"
+  version: "0.1.0-draft"
+  date: "2026-11-24"
+authors:
+  - name: "Michael Sharpe"
+    affiliation: "Project 89 / Green Loom Association"
+publication:
+  github_repository: "docxology/Foundation"
+  repository_url: "https://github.com/docxology/Foundation"
+  upstream_repository: "https://github.com/project-89/Foundation"
+  visibility: "public"
+  release_status: "draft"
+metadata:
+  license: "Apache-2.0 proofs / CC-BY-4.0 documentation / AGPL-3.0-only scripts (see LICENSE)"
+  language: "en"
+keywords:
+  - coupled oscillators
+  - coherence dynamics
+  - equilibrium propagation
+  - lean 4
+  - resonant organism
+  - physical intelligence
+manuscript_dir: "docs/manuscript"
+files:
+  - 00_abstract.md
+  - 01_introduction.md
+  - 02_methods.md
+  - 03_evidence_and_verification.md
+  - 04_limits.md
+  - 99_references.md
+render:
+  formats:
+    pdf: false
+    html: false
+    slides: false
+    docx: false
+    epub: false

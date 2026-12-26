@@ -1,0 +1,13 @@
+# Repository-standard tooling metadata for Foundation.
+# This is not a Python package build for the Lean library or research tools;
+# Lean builds are configured by lakefile.toml / lake-manifest.json / lean-toolchain.
+[project]
+name = "foundation"
+version = "0.1.0-draft"
+description = "Coherence-First Foundation: Lean 4 Oscillator Spine and Resonant Organism"
+requires-python = ">=3.11"
+dependencies = []
+license = {text = "Multi-license per LICENSE (Apache-2.0 proofs, CC-BY-4.0 docs, AGPL-3.0-only scripts)"}
+
+[project.optional-dependencies]
+standard = ["pyyaml>=6.0"]

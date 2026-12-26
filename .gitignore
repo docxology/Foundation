@@ -26,3 +26,6 @@ experiments/lattice_physics/results/**/*.npz
 experiments/lattice_physics/results/**/*.h5
 experiments/lattice_physics/results/**/*.hdf5
 experiments/lm_core/organism/studies/*/cache/
+
+# Standard manuscript render output (ignored, regenerable)
+output/manuscript/

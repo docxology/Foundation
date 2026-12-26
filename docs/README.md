@@ -60,3 +60,13 @@ These are the kind of corrections the whole repo exists to enforce: the rigor
 layer caught them before they propagated as theorems. They will become typed
 Lean ledger nodes (proven / imported / refuted / frontier) as the migration
 proceeds.
+
+
+## Repository standard documentation
+
+- [Combined documentation index](documentation-index.md)
+- [Repository standard](repository-standard.md)
+- [Verification commands and prerequisites](verification.md)
+- [Task guides](guides/getting-started.md)
+- [Standard manuscript companion](manuscript/README.md)
+- [API and interface index](api/index.md)
