@@ -117,7 +117,8 @@ Establishes first-principles mathematical foundations for Paper 07D constructive
   1L at `ξ = 13.39`), keeping `α_EM⁻¹(0)` honestly `INSIDE_SYSTEMATICS`. Exact `N_f = 6` 5D HMC
   on `SU(2)` and native open-wall `L = 3` `A_4 SU(5)`, plus `48–256`-epoch `A_4 × N_5` slab
   Monte Carlo, were performed; full multi-epoch coupled HMC remains open. `Pure4D` peels to a QCD
-  Landau pole, `Full5D`/`Coord5D` select Cold `SU(5)`, and `5.80` is a benchmark `ρ4 = a_4/ℓ_Pl`
+  Landau pole at `ξ = 13.39` and remains drifting through `ξ = 17.66` (details `14.64/16.20/17.66`),
+  `Full5D`/`Coord5D` select Cold `SU(5)`, and `5.80` is a benchmark `ρ4 = a_4/ℓ_Pl`
   input rather than a derived Voronoi ratio. See Paper 07D and its edition notices for the
   current closure and `EXP-LP-090` post-audit systematics rows.
 -/

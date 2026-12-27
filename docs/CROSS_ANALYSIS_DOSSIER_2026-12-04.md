@@ -59,7 +59,7 @@
 4. **Real LIGO O1–O4 (`GWTC-4.0/5.0`, incl. `GW250114` SNR `78.6`) Ringdowns & Echoes (`EXP-LP-032`):**
    - 14 flagship BBHs ($t_0 = 10\,M_f$): $\delta f_{220} = +0.23\% \pm 1.60\%$ (90% CI `[-2.9%, +2.4%]`), Kerr `p = 0.718` (excludes shallow cores `5–15%`; agrees with `EXP-LP-027A` `|δf| ~ 10⁻¹⁷`).
    - 16 dual-IFO BBHs (combined SNR `119.1`, 500 trials): pure null at Kerr–Planck target delays (`p = 0.68–0.84`), flat bound `< 5.90%` (kills un-Boltzmann `11.8%`), Boltzmann ($\gamma_B = 1$) bound **`< 18.32%`** — leaving our exact `EXP-LP-027A` 3D core (`|R_coh| = 11.8%`) alive `1.55×` below ceiling for LIGO O5!
-   - *Receipt limitations:* the ≈37.5% QNM share is GW250114's `(37.7/61.6)^2` share of the 16-event stacked QNM SNR² (not a 14-event share and not 61.6 treated as SNR²); no stored numerator supports a ≈40% 14-event single-mode share. The optimized-delay 16-event stack gives global `p = 0.030` (1.88σ), while the Kerr–Planck target windows remain null (`p = 0.684–0.836`).
+   - *Receipt limitations:* the ≈37.5% QNM share is GW250114's `(37.7/61.6)^2` share of the 16-event stacked QNM SNR² (not a 14-event share and not 61.6 treated as SNR²); no stored numerator supports a ≈40% 14-event single-mode share. The optimized-delay 16-event stack gives global `p = 0.030` (1.88σ), while the Kerr–Planck target windows remain null (1-log `p = 0.486–0.752`; 2-log `p = 0.682–0.836`).
 
 ---
 
@@ -88,7 +88,7 @@ We want a **ruthlessly rigorous, creative, non-handwaving cross-analysis** conne
    - (ii) 4+1D Kaplan domain wall (`SU(4) → SU(3)_c × U(1)_{B-L}` + 3 $X$-valleys + exact `c_γ = 16`),
    - (iii) Sakharov $F(K) R$ induced gravity ($\xi < 0$) beating CPL `10/10` (`4.10σ` DES-SN5YR) + Hybrid Galileon Vainshtein + temporal valley,
    - (iv) Exact `c_γ = 16` hitting Planck/ACT cosmic birefringence (`5.08σ` nominal) — **with the unresolved CP-even $K$ vs. CP-odd $\theta_5$ parity gap**,
-   - (v) SPARC 149-galaxy quality-cut RAR (from the 175-galaxy catalog) superfluid phase stiffness $[R_0(2\sqrt{x})]^2$ beating McGaugh RAR (`Δχ² = -32.1`, hitting $cH_0/6$ to `0.4%`) despite the Cassini/QUMOND guillotine forcing physical Burkert cored soliton halos,
+   - (v) SPARC 149-galaxy quality-cut RAR (from the 175-galaxy catalog) superfluid phase stiffness $[R_0(2\sqrt{x})]^2$ beating McGaugh RAR (`Δχ² = -32.1`; the later `EXP-LP-038` retired the soliton EOS and `cH_0/6` closure claims) despite the Cassini/QUMOND guillotine forcing physical Burkert cored soliton halos,
    - (vi) 3D `B=2` horizon core thermalization (`98.61%` absorbed, `|R_coh| = 11.8%`) sitting `1.55×` below LIGO O4's Boltzmann bound (`< 18.32%`).
    **Question:** What **higher-order mathematical/physical abstraction** unifies these — AND what **hidden internal tensions or missing bridges** still exist between them (e.g., CP-even $K$ vs CP-odd $\theta_5$; where $SU(2)_L$ sits relative to $A_3 = SU(4)$; why 1-loop Sakharov works for gravity's $M_{\text{Pl}}^2$ yet produces only `23%` of $1/\alpha(0)$; how a physical cored superfluid DM soliton reconciles $[R_0(2\sqrt{x})]^2$ with Burkert + Cassini)?
 

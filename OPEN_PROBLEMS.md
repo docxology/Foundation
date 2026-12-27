@@ -205,7 +205,8 @@ so you know the exact baselines and controls.
    In `generated/registry.yaml` (current registry, 2026-12-26), `2,909` of
    `3,919` nodes (`74.2%`) sit in `mathematics` (`2,599`) or `unrooted` (`310`),
    vs `841` (`21.5%`) in `spine` (`241`) and `rooted` (`600`; including `62`
-   Rung-2 rooted and `40` EFT-interface bridges: `39` Rung-2 + `1` Rung-3). The
+   Rung-2 rooted). The `40` EFT-interface bridges split `37` rooted + `3`
+   mathematics (`36` Rung-2 + `1` Rung-3 rooted; `3` Rung-2 mathematics). The
    `626` `.lean` files include `555` node-bearing files, and Rung-2 has `367`
    nodes across `76` modules. Audit which remaining modules carry load-bearing
    organism, acoustic, GoC/BCI, or physics theorems and bridge them cleanly
