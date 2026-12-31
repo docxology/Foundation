@@ -62,6 +62,12 @@ jobs:
           # cannot verify that chain and therefore must not be used here.
           fetch-depth: 0
 
+      - name: Attach the checked-out PR merge commit for governance fixtures
+        if: github.event_name == 'pull_request' && matrix.track == 'governance'
+        run: |
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA:?}"
+          git switch --create foundation-ci-governance "$GITHUB_SHA"
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

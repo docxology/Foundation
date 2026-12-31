@@ -35,10 +35,12 @@ run_negative_probe() (
 
   cp Foundation.lean "$backup"
   trap restore_probe EXIT
-  cat > "$source"
-  printf 'import Foundation.%s\n' "$module" >> Foundation.lean
-  printf '[%s] Building the injected counterexample\n' "$module" >&2
-  lake --no-cache build "Foundation.$module" Foundation >/dev/null
+  # An implicit errexit can unwind function locals before the subshell EXIT
+  # trap runs. Exit explicitly while the restoration paths are still in scope.
+  cat > "$source" || exit $?
+  printf 'import Foundation.%s\n' "$module" >> Foundation.lean || exit $?
+  printf '[%s] Building the injected counterexample\n' "$module" >&2 || exit $?
+  lake --no-cache build "Foundation.$module" Foundation >/dev/null || exit $?
 
   printf '[%s] Checking for the expected rejection\n' "$module" >&2
   output=$(lake env lean --run Tools/GenViews.lean 2>&1) || status=$?

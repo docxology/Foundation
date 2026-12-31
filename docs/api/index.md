@@ -42,6 +42,7 @@
 | `tests/test_experiment_discovery.py` | [`test_experiment_discovery.py`](../../tests/test_experiment_discovery.py) | Check the experiment index without invoking any research workload. |
 | `tests/test_foundationctl.py` | [`test_foundationctl.py`](../../tests/test_foundationctl.py) | Python module |
 | `tests/test_foundationctl_integration.py` | [`test_foundationctl_integration.py`](../../tests/test_foundationctl_integration.py) | Python module |
+| `tests/test_foundationctl_negative_probe.py` | [`test_foundationctl_negative_probe.py`](../../tests/test_foundationctl_negative_probe.py) | Check the shared shell probe's exit status and cleanup without a Lean installation. |
 | `tests/test_repository_standard.py` | [`test_repository_standard.py`](../../tests/test_repository_standard.py) | Deterministic public-repository standard checks for Foundation. |
 | `tests/test_research_map.py` | [`test_research_map.py`](../../tests/test_research_map.py) | Check the public navigation against the Git index, including exact path case. |
 | `tests/test_scoped_review.py` | [`test_scoped_review.py`](../../tests/test_scoped_review.py) | Exercise real Git diffs, preflight, fuse, detached review and CAS on disposable repos. |
