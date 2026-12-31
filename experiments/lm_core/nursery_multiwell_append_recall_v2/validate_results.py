@@ -1033,8 +1033,24 @@ def _load_stable(path: Path, label: str) -> tuple[dict[str, Any], bytes]:
     return value, raw
 
 
-def validate_result(path: Path, *, governed: bool = True) -> dict[str, Any]:
+def validate_result(
+    path: Path, *, governed: bool = True, successor_synthetic: bool = False
+) -> dict[str, Any]:
     model.require(type(governed) is bool, "governed result contract absent")
+    model.require(type(successor_synthetic) is bool, "synthetic runtime contract absent")
+    model.require(
+        not (governed and successor_synthetic),
+        "successor synthetic validation cannot validate a governed result",
+    )
+    structural_census = model.validate_structural_census
+    if successor_synthetic:
+        from ci import multiwell_v2_numeric_witness
+        from experiments.lm_core import exact_tooling
+
+        toolchain = exact_tooling.toolchain_root(ROOT)
+        exact_tooling.authenticate_process(toolchain)
+        exact_tooling.verify_installed_numpy(toolchain)
+        structural_census = multiwell_v2_numeric_witness.validate_structural_census
     result, result_raw = _load_stable(path, "multiwell result")
     model.require(_forbidden_key(result) is None, "result contains a forbidden bulk key")
     model.require(model.all_finite(result), "result contains nonfinite evidence")
@@ -1103,8 +1119,13 @@ def validate_result(path: Path, *, governed: bool = True) -> dict[str, Any]:
         },
         "result custody",
     )
+    expected_source_manifest = (
+        runner.source_manifest(successor_synthetic=True)
+        if successor_synthetic
+        else runner.source_manifest()
+    )
     model.require(
-        custody["source_manifest"] == runner.source_manifest(),
+        custody["source_manifest"] == expected_source_manifest,
         "source manifest differs from reviewed bytes",
     )
     model.require(
@@ -1134,19 +1155,21 @@ def validate_result(path: Path, *, governed: bool = True) -> dict[str, Any]:
             custody["work_id"] is None and custody["work_spec_sha256"] is None,
             "synthetic result acquired governed Work custody",
         )
-    _exact_keys(
+    source_guards = _exact_keys(
         result["source_guards"],
         {"force_sign", "structural_census"},
         "source guard",
     )
-    model.require(
-        result["source_guards"]
-        == {
-            "force_sign": model.validate_force_sign(),
-            "structural_census": model.validate_structural_census(),
-        },
-        "source-guard receipt drift",
+    expected_source_guards = {
+        "force_sign": model.validate_force_sign(),
+        "structural_census": structural_census(),
+    }
+    guards_match = (
+        model.stable_json_bytes(source_guards) == model.stable_json_bytes(expected_source_guards)
+        if successor_synthetic
+        else source_guards == expected_source_guards
     )
+    model.require(guards_match, "source-guard receipt drift")
     if governed:
         out = path.parent
         actual = sorted(row.name for row in out.iterdir())
@@ -1186,13 +1209,16 @@ def validate_result(path: Path, *, governed: bool = True) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--result", type=Path, required=True)
-    parser.add_argument("--synthetic", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--synthetic", action="store_true")
+    mode.add_argument("--successor-synthetic", action="store_true")
     args = parser.parse_args()
     path = args.result
-    if not args.synthetic:
+    governed = not (args.synthetic or args.successor_synthetic)
+    if governed:
         expected = ROOT / runner.GOVERNED_OUTPUT / "result.json"
         model.require(path.resolve() == expected.resolve(), "result is outside governed output")
-    result = validate_result(path, governed=not args.synthetic)
+    result = validate_result(path, governed=governed, successor_synthetic=args.successor_synthetic)
     print(
         f"MULTIWELL_APPEND_RECALL_V2_RESULT_PASS: {result['terminal_token']} "
         f"{runner.sha256_file(path)}"

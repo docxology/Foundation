@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run result-publisher tests only under the authenticated research runtime."""
+"""Run the publisher and numerical tests under the authenticated tooling runtime."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 PUBLISHER_TEST_MODULES = (
     "experiments.lm_core.tests.test_scientific_result_publisher",
     "experiments.lm_core.tests.test_cue_v14_publisher_binding",
+    "experiments.lm_core.tests.test_cue_association_frontier_route",
+    "experiments.lm_core.tests.test_cue_association_rule_probe",
+    "experiments.lm_core.nursery_multiwell_append_recall_v2.tests.test_multiwell_append_recall",
 )
 
 

@@ -29,10 +29,11 @@
 | `ci/check_math_views.py` | [`check_math_views.py`](../../ci/check_math_views.py) | Check the compiled library and generated reports inside a verified Lake environment. |
 | `ci/install_exact_tooling.py` | [`install_exact_tooling.py`](../../ci/install_exact_tooling.py) | Provision the locked Foundation tooling runtime. |
 | `ci/lean_cache.py` | [`lean_cache.py`](../../ci/lean_cache.py) | Acquire and verify the pinned Mathlib cache without implicit network access. |
+| `ci/multiwell_v2_numeric_witness.py` | [`multiwell_v2_numeric_witness.py`](../../ci/multiwell_v2_numeric_witness.py) | Exact CI witnesses for the Multiwell V2 structural census. |
 | `ci/review_gate.py` | [`review_gate.py`](../../ci/review_gate.py) | Single-use, detached review certification and guarded main cutover. |
 | `ci/review_smoke.py` | [`review_smoke.py`](../../ci/review_smoke.py) | Cheap certification prerequisites. No Lean build, review lock or fuse. |
-| `ci/run_exact_publisher_unittest.py` | [`run_exact_publisher_unittest.py`](../../ci/run_exact_publisher_unittest.py) | Run result-publisher tests only under the authenticated research runtime. |
-| `ci/run_living_mind_unittest.py` | [`run_living_mind_unittest.py`](../../ci/run_living_mind_unittest.py) | Run ordinary Living Mind tests while delegating sealed publisher tests. |
+| `ci/run_exact_publisher_unittest.py` | [`run_exact_publisher_unittest.py`](../../ci/run_exact_publisher_unittest.py) | Run the publisher and numerical tests under the authenticated tooling runtime. |
+| `ci/run_living_mind_unittest.py` | [`run_living_mind_unittest.py`](../../ci/run_living_mind_unittest.py) | Run ordinary Living Mind tests and delegate the exact numerical suites. |
 | `ci/verify_docs.py` | [`verify_docs.py`](../../ci/verify_docs.py) | Offline checks for the public guides and research navigation. |
 | `ci/verify_tracks.py` | [`verify_tracks.py`](../../ci/verify_tracks.py) | Ordinary change checks. Integration still requires the independent review gate. |
 
@@ -45,6 +46,7 @@
 | `tests/test_foundationctl.py` | [`test_foundationctl.py`](../../tests/test_foundationctl.py) | Python module |
 | `tests/test_foundationctl_integration.py` | [`test_foundationctl_integration.py`](../../tests/test_foundationctl_integration.py) | Python module |
 | `tests/test_foundationctl_negative_probe.py` | [`test_foundationctl_negative_probe.py`](../../tests/test_foundationctl_negative_probe.py) | Check the shared shell probe's exit status and cleanup without a Lean installation. |
+| `tests/test_multiwell_history.py` | [`test_multiwell_history.py`](../../tests/test_multiwell_history.py) | Check Multiwell V2 custody against the original source and reviewed output trees. |
 | `tests/test_repository_standard.py` | [`test_repository_standard.py`](../../tests/test_repository_standard.py) | Deterministic public-repository standard checks for Foundation. |
 | `tests/test_research_map.py` | [`test_research_map.py`](../../tests/test_research_map.py) | Check the public navigation against the Git index, including exact path case. |
 | `tests/test_scoped_review.py` | [`test_scoped_review.py`](../../tests/test_scoped_review.py) | Exercise real Git diffs, preflight, fuse, detached review and CAS on disposable repos. |

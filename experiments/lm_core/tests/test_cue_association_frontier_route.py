@@ -123,6 +123,7 @@ class CueAssociationFrontierRouteTests(unittest.TestCase):
             deadline=time.monotonic() + 120.0,
             activity=None,
             prereg=self.prereg,
+            successor_synthetic=sys.version_info[:2] == (3, 15),
         )
         # Only the outer publisher envelope is under test here. The actual
         # authority validator remains hostile-tested below and rejects this
@@ -295,7 +296,7 @@ class CueAssociationFrontierRouteTests(unittest.TestCase):
     def test_real_numeric_chamber_rejects_synthetic_corpus_as_governed(self) -> None:
         with self.assertRaisesRegex(
             publisher.PublicationError,
-            "numeric evidence does not recompute",
+            "numeric evidence does not recompute: direct replicate configuration drift",
         ):
             publisher._validate_nursery_cue_association_frontier_v1(
                 self.repo,

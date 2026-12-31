@@ -86,6 +86,50 @@ committed checkout. The matrix does not consult local receipts or grant cutover.
 Missing or non-ancestor bases trigger the full CI job, as does manual dispatch.
 The scheduled and release workflows retain their separate source rebuild.
 
+### Python 3.15 and Multiwell V2
+
+Use CPython 3.15.3 on Linux x86-64 or Apple silicon with macOS 14 or later.
+Run these commands from a full checkout with the provenance tags. Keep the
+Numba example in its own environment.
+
+```sh
+python3.15 -m pip install --requirement certs/requirements-certs.txt
+python3.15 -I -B ci/install_exact_tooling.py
+python3.15 -B -m unittest tests.test_exact_tooling tests.test_multiwell_history
+experiments/lm_core/run_exact_tooling.sh ci/run_exact_publisher_unittest.py
+```
+
+The installer verifies the distribution and NumPy wheel by SHA-256 before
+installing to a platform-specific directory under Git's common directory.
+For an offline install, pass the matching files with `--python-archive` and
+`--numpy-wheel`. On reuse, the wrapper checks the interpreter digest,
+isolation flags, NumPy version and import origin. Use a clean installation
+for qualification. Reuse does not re-hash the entire library tree.
+
+Multiwell V2 records the exact binary64 eigenvalue extrema for 15 cases.
+Different numerical libraries can round the same spectrum differently.
+[The synthetic check](../ci/multiwell_v2_numeric_witness.py) verifies the
+model source, graph, edge curvatures, original census and host-specific
+census by exact digest. Rational elimination on the weighted Laplacian
+bounds each minimum and maximum within `1e-14` of both recorded values.
+A changed digest still fails even inside that interval.
+
+The separate P2 regression checks the eight transient endpoints, the final
+association, and the completed endpoints. On the pinned Linux profile, the
+first transient endpoint and final association differ from the historical
+bytes. The test requires the original rejection token
+`P2_RULE_ENDPOINT_REPLAY_MISMATCH` in that case. The Apple silicon profile
+requires the historical endpoint and association digests.
+
+The [custody test](../tests/test_multiwell_history.py) checks the four
+archived output files against reviewed commit `1e8ee407a65a5f406380d318403fee6750e390bf`
+and the 17 source hashes against execution authority
+`a18f7e04bbf17cea79b893c49aca849bc70059bf`. Historical numerical replay
+requires those original sources, the original sealed corpus and its approved
+research runtime. Running the historical validator from a newer checkout
+changes its source manifest. The 3.15 tooling grants no production
+publication, recovery, or scientific credit.
+
 ## Quick diagnosis for full and Living Mind reviews
 
 From the candidate root with the certification Python and intended temporary

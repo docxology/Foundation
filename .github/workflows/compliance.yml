@@ -32,4 +32,4 @@ jobs:
           python3 scripts/render_manuscript.py --root . --formats md,html --output-dir output/manuscript
           python3 scripts/render_manuscript.py --root . --check
       - name: Fast standard and routing tests
-        run: python3 -B -m unittest tests/test_repository_standard.py tests/test_verify_tracks.py tests/test_scoped_review.py tests/test_exact_tooling.py
+        run: python3 -B -m unittest tests/test_repository_standard.py tests/test_verify_tracks.py tests/test_scoped_review.py tests/test_exact_tooling.py tests/test_multiwell_history.py
