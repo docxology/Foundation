@@ -69,7 +69,7 @@ python3 -B ci/verify_tracks.py --base main
 | Documentation and organization | Public guide checks and discovery tests | Git and standard Python 3.15 |
 | Mathematics | Offline cache check, library build, audit tool compilation, import coverage, axiom and dependency checks, registry and bridge report comparison | Git, Python 3.15 standard library, Elan and pinned Mathlib |
 | Research governance | Review controller tests, strict program and rendered views, hypotheses, backlog, declaration map, historical and permissions tests | Full Git history and Python 3.15 |
-| Living Mind | Exact publisher runtime preflight, status, runtime suite, numerical certificates | Full Git history, certificate Python 3.15 and the authenticated tooling runtime provisioned by `python3 -I -B ci/install_exact_tooling.py` on Linux x86-64 or macOS 14+ arm64 |
+| Living Mind | Exact publisher runtime preflight, status, runtime suite, numerical certificates | Full Git history, pinned Lean and Lake, certificate Python 3.15 and the authenticated tooling runtime provisioned by `python3 -I -B ci/install_exact_tooling.py` on Linux x86-64 or macOS 14+ arm64 |
 
 The math track asks Lean which modules the library actually imports. It checks
 the working tree against reports generated in a temporary directory. A warm
@@ -90,7 +90,10 @@ The scheduled and release workflows retain their separate source rebuild.
 
 Use CPython 3.15.3 on Linux x86-64 or Apple silicon with macOS 14 or later.
 Run these commands from a full checkout with the provenance tags. Keep the
-Numba example in its own environment.
+Numba example in its own environment. The full Living Mind track also
+exercises real Lean fixtures. With Elan installed, run
+`MATHLIB_NO_CACHE_ON_UPDATE=1 lake env true` once before the track so the
+checker can resolve the pinned environment without setup messages.
 
 ```sh
 python3.15 -m pip install --requirement certs/requirements-certs.txt

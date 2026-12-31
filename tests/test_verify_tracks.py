@@ -141,6 +141,18 @@ class VerificationTracks(unittest.TestCase):
         self.assertIn("if: matrix.track == 'living-mind' || matrix.track == 'integration'\n"
                       "        run: python -m pip install --requirement certs/requirements-certs.txt", workflow)
 
+    def test_living_mind_prepares_pinned_lake_for_formal_candidate_tests(self):
+        workflow = (ROOT / ".github/workflows/foundation-ci.yml").read_text()
+        install = workflow.split("- name: Install Lean toolchain", 1)[1].split("- name:", 1)[0]
+        self.assertIn("matrix.track == 'living-mind'", install)
+        prep = workflow.split("- name: Prepare Lake for formal candidate tests", 1)[1]
+        step = prep.split("- name:", 1)[0]
+        self.assertIn("if: matrix.track == 'living-mind'", step)
+        self.assertIn("lake env true", step)
+        self.assertIn("git diff --exit-code -- lean-toolchain lake-manifest.json", step)
+        self.assertNotIn("lake build", step)
+        self.assertIn("- name: Verify affected track", prep)
+
     def test_exact_tooling_is_provisioned_before_publisher_gates(self):
         workflows = ROOT / ".github/workflows"
         install = "run: python3 -I -B ci/install_exact_tooling.py"

@@ -52,8 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - name: Free runner disk space for full Lean 4 + Mathlib build
-        if: matrix.track == 'math' || matrix.track == 'integration'
+      - name: Free runner disk space for Lean and its pinned dependencies
+        if: matrix.track == 'math' || matrix.track == 'integration' || matrix.track == 'living-mind'
         run: |
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup
@@ -85,10 +85,21 @@ jobs:
         run: python3 -I -B ci/install_exact_tooling.py
 
       - name: Install Lean toolchain
-        if: matrix.track == 'math' || matrix.track == 'integration'
+        if: matrix.track == 'math' || matrix.track == 'integration' || matrix.track == 'living-mind'
         run: |
           curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare Lake for formal candidate tests
+        if: matrix.track == 'living-mind'
+        env:
+          MATHLIB_NO_CACHE_ON_UPDATE: "1"
+        run: |
+          # The formal checker requires a quiet lake env. Resolve the pinned
+          # toolchain and fetch dependencies before its bounded subprocess.
+          lake --version
+          lake env true
+          git diff --exit-code -- lean-toolchain lake-manifest.json
 
       - name: Bind Lean cache identity
         if: matrix.track == 'math' || matrix.track == 'integration'
