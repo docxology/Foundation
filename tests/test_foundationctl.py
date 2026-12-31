@@ -10611,11 +10611,13 @@ class NegativeProbeTests(unittest.TestCase):
                     self.assertEqual(run.returncode == 0, not failure, run)
                     self.assertEqual("NEGATIVE TEST PASS" in run.stdout, not failure, run)
                     self.assertEqual(umbrella.read_bytes(), b"import Foundation.Meta\n")
+                    self.assertFalse(list(repo.glob("Foundation.lean.*.bak")), run)
+                    if failure == "build-injected":
+                        self.assertEqual(run.returncode, 7, run)
                     self.assertEqual(list((repo / "Foundation").iterdir()), [])
                     if failure == "cache":
                         self.assertEqual(run.returncode, 42, run)
                         self.assertEqual((repo / "calls").read_text(), "verify\n")
-                        self.assertFalse(list(repo.glob("Foundation.lean.*.bak")))
                         continue
                     expected = ["build injected"] if mode else ["verify", "build injected"]
                     if failure != "build-injected":
