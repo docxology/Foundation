@@ -3,69 +3,31 @@
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
-import subprocess
 import sys
 import unittest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-EXACT_RUNTIME_RELATIVE_PYTHON = Path(
-    "foundation-coordination-v1/research-runtime-v1/toolchains/"
-    "cpython-3.12.11/bin/python3.12"
-)
-EXACT_RUNTIME_SHA256 = (
-    "7b83f8c544f5b359b881296bb1d91fc82a739cfa0376fac055d343bbdf438bd2"
-)
 PUBLISHER_TEST_MODULES = (
     "experiments.lm_core.tests.test_scientific_result_publisher",
     "experiments.lm_core.tests.test_cue_v14_publisher_binding",
 )
 
 
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _git_common_dir() -> Path | None:
-    completed = subprocess.run(
-        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        cwd=REPO_ROOT,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
-    if completed.returncode != 0 or not completed.stdout.strip():
-        return None
-    return Path(completed.stdout.strip()).resolve()
-
-
 def _authenticated_runtime() -> bool:
-    if (
-        sys.version_info[:3] != (3, 12, 11)
-        or sys.flags.isolated != 1
-        or sys.flags.no_user_site != 1
-        or sys.flags.dont_write_bytecode != 1
-    ):
-        return False
-    common_dir = _git_common_dir()
-    if common_dir is None:
-        return False
-    expected = common_dir / EXACT_RUNTIME_RELATIVE_PYTHON
+    sys.path.insert(0, str(REPO_ROOT))
     try:
-        executable = Path(sys.executable).resolve(strict=True)
-        return (
-            executable == expected.resolve(strict=True)
-            and _sha256_file(expected) == EXACT_RUNTIME_SHA256
-        )
-    except OSError:
+        from experiments.lm_core import exact_tooling
+
+        root = exact_tooling.toolchain_root(REPO_ROOT)
+        exact_tooling.authenticate_process(root)
+        exact_tooling.verify_installed_numpy(root)
+        return True
+    except (OSError, exact_tooling.RuntimeIdentityError):
         return False
+    finally:
+        del sys.path[0]
 
 
 def _iter_tests(suite: unittest.TestSuite):
@@ -104,7 +66,7 @@ def main(argv: list[str]) -> int:
     if not _authenticated_runtime():
         print(
             "FAIL: publisher tests require Foundation's authenticated isolated "
-            "CPython 3.12.11 wrapper",
+            "CPython 3.15.3 tooling wrapper",
             file=sys.stderr,
         )
         return 42

@@ -27,6 +27,7 @@
 | Interface | Path | Summary |
 | --- | --- | --- |
 | `ci/check_math_views.py` | [`check_math_views.py`](../../ci/check_math_views.py) | Check the compiled library and generated reports inside a verified Lake environment. |
+| `ci/install_exact_tooling.py` | [`install_exact_tooling.py`](../../ci/install_exact_tooling.py) | Provision the locked Foundation tooling runtime. |
 | `ci/lean_cache.py` | [`lean_cache.py`](../../ci/lean_cache.py) | Acquire and verify the pinned Mathlib cache without implicit network access. |
 | `ci/review_gate.py` | [`review_gate.py`](../../ci/review_gate.py) | Single-use, detached review certification and guarded main cutover. |
 | `ci/review_smoke.py` | [`review_smoke.py`](../../ci/review_smoke.py) | Cheap certification prerequisites. No Lean build, review lock or fuse. |
@@ -39,6 +40,7 @@
 
 | Test module | Path | Summary |
 | --- | --- | --- |
+| `tests/test_exact_tooling.py` | [`test_exact_tooling.py`](../../tests/test_exact_tooling.py) | Offline checks for the authenticated Foundation tooling runtime. |
 | `tests/test_experiment_discovery.py` | [`test_experiment_discovery.py`](../../tests/test_experiment_discovery.py) | Check the experiment index without invoking any research workload. |
 | `tests/test_foundationctl.py` | [`test_foundationctl.py`](../../tests/test_foundationctl.py) | Python module |
 | `tests/test_foundationctl_integration.py` | [`test_foundationctl_integration.py`](../../tests/test_foundationctl_integration.py) | Python module |

@@ -861,7 +861,8 @@ def resolve_cert_python(repo: Path, explicit: Path | None = None) -> Path:
         if not candidate.is_file() or not os.access(candidate, os.X_OK):
             continue
         result = subprocess.run(
-            [str(candidate), "-c", "import numpy, scipy"],
+            [str(candidate), "-I", "-B", "-c",
+             "import sys, numpy, scipy; sys.exit(sys.version_info[:2] != (3, 15))"],
             cwd=repo,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -873,7 +874,7 @@ def resolve_cert_python(repo: Path, explicit: Path | None = None) -> Path:
             # to the Cellar/system executable discards ``pyvenv.cfg`` discovery
             # and silently loses the certified numpy/scipy environment.
             return Path(os.path.abspath(candidate))
-    raise ReviewGateError("no review Python with numpy+scipy is available")
+    raise ReviewGateError("no review Python 3.15 with numpy+scipy is available")
 
 
 def cache_source_path(value: Path) -> Path:

@@ -9,7 +9,7 @@ import unittest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-EXACT_WRAPPER = REPO_ROOT / "experiments/lm_core/run_exact_python.sh"
+EXACT_WRAPPER = REPO_ROOT / "experiments/lm_core/run_exact_tooling.sh"
 EXACT_TEST_RUNNER = REPO_ROOT / "ci/run_exact_publisher_unittest.py"
 
 
@@ -38,7 +38,7 @@ class ScientificResultPublisherRuntimeTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(completed.returncode, 42, completed.stderr)
-        self.assertIn("authenticated isolated CPython 3.12.11", completed.stderr)
+        self.assertIn("authenticated isolated CPython 3.15.3", completed.stderr)
 
     def test_exact_publisher_suite(self) -> None:
         completed = subprocess.run(

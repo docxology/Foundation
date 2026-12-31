@@ -65,7 +65,7 @@ def check_environment() -> None:
             raise RuntimeError("temporary files cannot retain mode 0444, check umask and filesystem")
     # The pinned wrapper checks the actual executable digest, Python and NumPy.
     subprocess.run(
-        [str(ROOT / "experiments/lm_core/run_exact_python.sh"), "-c", "pass"],
+        [str(ROOT / "experiments/lm_core/run_exact_tooling.sh"), "-c", "pass"],
         cwd=ROOT, check=True,
     )
 

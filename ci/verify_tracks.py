@@ -200,7 +200,7 @@ def commands(track, *, native=False):
         ]
     if track == "living-mind":
         return [
-            ("experiments/lm_core/run_exact_python.sh", "-c", "pass"),
+            ("experiments/lm_core/run_exact_tooling.sh", "-c", "pass"),
             (PYTHON, "experiments/lm_core/render_status.py", "--check"),
             (PYTHON, "ci/run_living_mind_unittest.py", "discover", "-s", "experiments/lm_core/tests", "-p", "test_*.py"),
             *((PYTHON, "certs/" + script) for script in (

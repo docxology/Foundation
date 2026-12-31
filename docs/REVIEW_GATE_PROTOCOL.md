@@ -66,10 +66,10 @@ python3 -B ci/verify_tracks.py --base main
 
 | Track | Coverage | Prerequisites |
 | --- | --- | --- |
-| Documentation and organization | Public guide checks and discovery tests | Git and standard Python 3.11+ |
-| Mathematics | Offline cache check, library build, audit tool compilation, import coverage, axiom and dependency checks, registry and bridge report comparison | Git, Python 3.11+ standard library, Elan and pinned Mathlib |
-| Research governance | Review controller tests, strict program and rendered views, hypotheses, backlog, declaration map, historical and permissions tests | Full Git history and Python 3.11+ |
-| Living Mind | Exact publisher runtime preflight, status, runtime suite, numerical certificates | Full Git history, certificate Python and the pinned research runtime in the Git common directory |
+| Documentation and organization | Public guide checks and discovery tests | Git and standard Python 3.15 |
+| Mathematics | Offline cache check, library build, audit tool compilation, import coverage, axiom and dependency checks, registry and bridge report comparison | Git, Python 3.15 standard library, Elan and pinned Mathlib |
+| Research governance | Review controller tests, strict program and rendered views, hypotheses, backlog, declaration map, historical and permissions tests | Full Git history and Python 3.15 |
+| Living Mind | Exact publisher runtime preflight, status, runtime suite, numerical certificates | Full Git history, certificate Python 3.15 and the authenticated tooling runtime provisioned by `python3 -I -B ci/install_exact_tooling.py` on Linux x86-64 or macOS 14+ arm64 |
 
 The math track asks Lean which modules the library actually imports. It checks
 the working tree against reports generated in a temporary directory. A warm
