@@ -25149,14 +25149,14 @@
       "tracked_at_head": true
     },
     {
-      "bytes": 18536,
+      "bytes": 18824,
       "categories": [
         "lm_core"
       ],
-      "git_blob_oid": "b8acef713e987271822f886426f1873bbb0947b4",
+      "git_blob_oid": "aa83e00181738d222fa50e57722cbd7a766309a0",
       "ledger_record_ids": [],
       "path": "experiments/lm_core/command_center/mcp_server.py",
-      "sha256": "6e3d71038dee3396b0c7c0f075db2f18b8963bd266e16ff0f60cb4e48303fc3d",
+      "sha256": "330b01cfb84fd69a650813695d552aabe842ab89262174347c7b5170a197c689",
       "tracked_at_head": true
     },
     {
