@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -40,10 +43,37 @@ class ScientificResultPublisherRuntimeTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 42, completed.stderr)
         self.assertIn("authenticated isolated CPython 3.15.3", completed.stderr)
 
+    def test_selected_bootstrap_can_launch_nested_wrapper_without_path_python(self) -> None:
+        probe = (
+            "import subprocess,sys;"
+            "assert sys.version_info[:3] == (3, 15, 3);"
+            "assert sys.flags.isolated and sys.flags.dont_write_bytecode;"
+            "assert sys.argv[2:] == ['two words', '--option'];"
+            "subprocess.run([sys.argv[1], '-c', 'pass'], check=True)"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            for command in ("bash", "dirname", "git"):
+                executable = shutil.which(command)
+                self.assertIsNotNone(executable, command)
+                (Path(directory) / command).symlink_to(executable)
+            completed = subprocess.run(
+                [str(EXACT_WRAPPER), "-c", probe, str(EXACT_WRAPPER), "two words", "--option"],
+                cwd=REPO_ROOT,
+                env=os.environ | {
+                    "FOUNDATION_TOOLING_BOOTSTRAP_PYTHON": sys.executable,
+                    "PATH": directory,
+                },
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     def test_exact_publisher_suite(self) -> None:
         completed = subprocess.run(
             [str(EXACT_WRAPPER), str(EXACT_TEST_RUNNER)],
             cwd=REPO_ROOT,
+            env=os.environ | {"FOUNDATION_TOOLING_BOOTSTRAP_PYTHON": sys.executable},
             check=False,
         )
         self.assertEqual(completed.returncode, 0)

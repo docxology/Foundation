@@ -278,6 +278,22 @@ class ReviewGateTests(unittest.TestCase):
                     SMOKE.check_ids(recorder, "foundation", ids, base)
             SMOKE.check_ids(recorder, "foundation", [*base, "test_foundationctl.C.run"], base)
 
+    def test_smoke_uses_invoking_python_for_tooling_bootstrap(self) -> None:
+        key = "FOUNDATION_TOOLING_BOOTSTRAP_PYTHON"
+        previous = os.umask(0o022)
+        try:
+            with (
+                mock.patch.dict(os.environ, {key: "/unselected/python"}),
+                mock.patch.object(SMOKE.shutil, "disk_usage", return_value=argparse.Namespace(free=8 * 1024**3)),
+                mock.patch.object(SMOKE.subprocess, "run") as wrapper,
+            ):
+                SMOKE.check_environment()
+                wrapper.assert_called_once()
+                self.assertEqual(wrapper.call_args.kwargs["env"][key], sys.executable)
+                self.assertEqual(os.environ[key], "/unselected/python")
+        finally:
+            os.umask(previous)
+
     def test_smoke_detects_publisher_permission_and_reserve_failures(self) -> None:
         with mock.patch.object(SMOKE.subprocess, "run") as wrapper:
             with mock.patch.object(SMOKE.shutil, "disk_usage", return_value=argparse.Namespace(free=0)):
@@ -386,6 +402,13 @@ class ReviewGateTests(unittest.TestCase):
                 resolved = GATE.resolve_cert_python(repo, executable)
             self.assertEqual(resolved, executable.absolute())
             self.assertNotEqual(resolved, executable.resolve())
+            with mock.patch.dict(os.environ, {"FOUNDATION_PYTHON": "/counterfeit/python"}):
+                positive = GATE.positive_suite_environment(
+                    "lease", parent / "vault", cert_python=resolved
+                )
+                scoped = GATE.positive_suite_environment("lease", parent / "vault")
+            self.assertEqual(positive["FOUNDATION_PYTHON"], str(executable))
+            self.assertNotIn("FOUNDATION_PYTHON", scoped)
 
     def test_candidate_must_be_detached_exact_and_clean(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

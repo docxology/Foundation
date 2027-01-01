@@ -166,6 +166,20 @@ class VerificationTracks(unittest.TestCase):
                                   "        " + install, workflow)
                     self.assertLess(workflow.index(install), workflow.index("run: python3 -I -B ci/verify_tracks.py --track"))
 
+    def test_living_mind_preflight_passes_selected_interpreter(self):
+        key = "FOUNDATION_TOOLING_BOOTSTRAP_PYTHON"
+        with (
+            mock.patch.object(tracks, "PYTHON", "/selected/venv/bin/python"),
+            mock.patch.dict(tracks.os.environ, {key: "/unselected/python"}),
+            mock.patch.object(tracks.subprocess, "run") as run,
+            mock.patch("builtins.print"),
+        ):
+            tracks.run("living-mind")
+            preflight = run.call_args_list[0]
+            self.assertEqual(preflight.args[0][0], tracks.EXACT_TOOLING_WRAPPER)
+            self.assertEqual(preflight.kwargs["env"][key], tracks.PYTHON)
+            self.assertEqual(tracks.os.environ[key], "/unselected/python")
+
     def test_failed_cache_stops_before_build(self):
         with mock.patch.object(tracks.subprocess, "run") as run:
             run.side_effect = [None, subprocess.CalledProcessError(1, "cache")]

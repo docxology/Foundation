@@ -841,6 +841,19 @@ def sanitize_environment(extra: Mapping[str, str] | None = None) -> dict[str, st
     return environment
 
 
+def positive_suite_environment(
+    lease_nonce: str, telemetry: Path, *, cert_python: Path | None = None
+) -> dict[str, str]:
+    extra = {
+        "FOUNDATION_REVIEW_LEASE_NONCE": lease_nonce,
+        "FOUNDATION_TELEMETRY_OUTPUT_DIR": str(telemetry),
+    }
+    if cert_python is not None:
+        # ci/check.sh must use the preflight selection, including its venv path.
+        extra["FOUNDATION_PYTHON"] = str(cert_python)
+    return sanitize_environment(extra)
+
+
 def resolve_cert_python(repo: Path, explicit: Path | None = None) -> Path:
     common = common_git_dir(repo)
     common_root = common.parent
@@ -1612,11 +1625,8 @@ def run_review(args: argparse.Namespace) -> int:
         error: str | None = None
         hostile: Path | None = None
         try:
-            positive_environment = sanitize_environment(
-                {
-                    "FOUNDATION_REVIEW_LEASE_NONCE": lease_nonce,
-                    "FOUNDATION_TELEMETRY_OUTPUT_DIR": str(telemetry),
-                }
+            positive_environment = positive_suite_environment(
+                lease_nonce, telemetry, cert_python=python if profile == "full" else None
             )
             name, argv = suites[0]
             print(f"== Review suite 1/{len(suites)}, single invocation: {name} ==", flush=True)

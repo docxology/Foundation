@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -66,7 +67,9 @@ def check_environment() -> None:
     # The pinned wrapper checks the actual executable digest, Python and NumPy.
     subprocess.run(
         [str(ROOT / "experiments/lm_core/run_exact_tooling.sh"), "-c", "pass"],
-        cwd=ROOT, check=True,
+        cwd=ROOT,
+        check=True,
+        env=os.environ | {"FOUNDATION_TOOLING_BOOTSTRAP_PYTHON": sys.executable},
     )
 
 

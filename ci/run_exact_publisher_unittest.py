@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -73,6 +74,8 @@ def main(argv: list[str]) -> int:
             file=sys.stderr,
         )
         return 42
+    # Nested wrapper calls can bootstrap with this authenticated interpreter.
+    os.environ["FOUNDATION_TOOLING_BOOTSTRAP_PYTHON"] = sys.executable
     sys.path.insert(0, str(REPO_ROOT))
     try:
         suite = _publisher_suite()

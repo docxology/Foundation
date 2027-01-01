@@ -105,8 +105,15 @@ experiments/lm_core/run_exact_tooling.sh ci/run_exact_publisher_unittest.py
 The installer verifies the distribution and NumPy wheel by SHA-256 before
 installing to a platform-specific directory under Git's common directory.
 For an offline install, pass the matching files with `--python-archive` and
-`--numpy-wheel`. On reuse, the wrapper checks the interpreter digest,
-isolation flags, NumPy version and import origin. Use a clean installation
+`--numpy-wheel`. The staged install disables pip configuration files. The
+review smoke check and Living Mind track pass their invoking interpreter
+to the wrapper, so they work without a separate `python3.15` on `PATH`.
+For a direct wrapper call in that environment, set
+`FOUNDATION_TOOLING_BOOTSTRAP_PYTHON` to the absolute path of your Python
+3.15 executable. The wrapper verifies the pinned interpreter digest before
+launch. Full review passes the selected certificate interpreter to
+`ci/check.sh` separately. On reuse, the wrapper also checks isolation
+flags, NumPy version and import origin. Use a clean installation
 for qualification. Reuse does not re-hash the entire library tree.
 
 Multiwell V2 records the exact binary64 eigenvalue extrema for 15 cases.
