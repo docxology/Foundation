@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -76,6 +77,8 @@ def install(root: Path, python_archive: Path | None, numpy_wheel: Path | None) -
                 str(wheel),
             ],
             check=True,
+            # pip's isolation flag still permits global and site config files.
+            env=os.environ | {"PIP_CONFIG_FILE": os.devnull},
         )
         exact_tooling.probe_installed(toolchain)
         toolchain.rename(root)

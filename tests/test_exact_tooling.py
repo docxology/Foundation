@@ -3,6 +3,7 @@
 from contextlib import redirect_stderr
 import hashlib
 import io
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -132,6 +133,45 @@ class ExactToolingTests(unittest.TestCase):
             installer.install(self.root, archive, wheel)
         self.assertFalse(self.root.exists())
         self.assertFalse((self.scratch / "unexpected").exists())
+
+    def test_install_disables_pip_configuration(self):
+        archive = self.scratch / "download.tar.gz"
+        wheel = self.scratch / "download.whl"
+        member = tarfile.TarInfo((Path("python") / tooling.PYTHON).as_posix())
+        member.mode = 0o700
+        member.size = len(self.python_bytes)
+        with tarfile.open(archive, "w:gz") as package:
+            package.addfile(member, io.BytesIO(self.python_bytes))
+        wheel.write_bytes(b"wheel fixture")
+        platform = tooling.LINUX
+        target, _, url_path, filename, _ = installer.ARCHIVES[platform]
+        entry = (target, tooling.sha256_file(archive), url_path, filename, tooling.sha256_file(wheel))
+        config = str(self.scratch / "pip.conf")
+        with (
+            mock.patch.object(tooling, "HOST", platform),
+            mock.patch.dict(tooling.EXECUTABLES, {platform: self.python_digest}),
+            mock.patch.dict(installer.ARCHIVES, {platform: entry}),
+            mock.patch.dict(os.environ, {"PIP_CONFIG_FILE": config}),
+            mock.patch.object(installer.subprocess, "run") as run,
+            mock.patch.object(tooling, "probe_installed") as probe,
+        ):
+            installer.install(self.root, archive, wheel)
+            self.assertEqual(os.environ["PIP_CONFIG_FILE"], config)
+        run.assert_called_once()
+        probe.assert_called_once()
+        stage_toolchain = probe.call_args.args[0]
+        self.assertEqual(
+            run.call_args.args[0],
+            [
+                str(stage_toolchain / tooling.PYTHON), "-I", "-B", "-m", "pip",
+                "--isolated", "install", "--no-index", "--no-deps", "--no-compile",
+                "--disable-pip-version-check", str(stage_toolchain.parent / filename),
+            ],
+        )
+        self.assertTrue(run.call_args.kwargs["check"])
+        child_environment = run.call_args.kwargs.get("env", {})
+        self.assertEqual(child_environment.get("PIP_CONFIG_FILE"), os.devnull)
+        self.assertEqual(self.executable.read_bytes(), self.python_bytes)
 
     def test_install_refuses_to_replace_existing_wrong_executable(self):
         self.make_executable()
