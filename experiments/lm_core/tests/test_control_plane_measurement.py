@@ -1415,6 +1415,27 @@ class ControlPlaneMeasurementTests(unittest.TestCase):
         with self.assertRaises(gate.TelemetryError):
             gate.validate_observer_self_test_lower_bounds(receipt, forged)
 
+    def test_foundation_timing_accepts_only_the_exact_negative_probe_exit_test(
+        self,
+    ) -> None:
+        gate = load_gate_module()
+        measurement = gate._load_test_measurement_module(PACKAGE)
+        test_id = (
+            "test_foundationctl_negative_probe.NegativeProbeExitTests."
+            "test_injected_build_failure_preserves_status_and_removes_backup"
+        )
+        for prefix in ("", "tests."):
+            with self.subTest(prefix=prefix):
+                self.assertTrue(
+                    measurement._safe_test_id(prefix + test_id, "foundation")
+                )
+                self.assertFalse(
+                    measurement._safe_test_id(prefix + test_id + "_extra", "foundation")
+                )
+                self.assertFalse(
+                    measurement._safe_test_id(prefix + test_id + "\n", "foundation")
+                )
+
     def test_foundation_manifest_reconciliation_allows_only_surfaced_additions(
         self,
     ) -> None:

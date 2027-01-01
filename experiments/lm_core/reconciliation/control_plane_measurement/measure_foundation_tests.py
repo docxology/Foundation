@@ -33,6 +33,10 @@ FOUNDATION_SELECTOR_PREFIXES = (
     "test_foundationctl.",
     "test_foundationctl_integration.",
 )
+FOUNDATION_NEGATIVE_PROBE_TEST_ID = (
+    "test_foundationctl_negative_probe.NegativeProbeExitTests."
+    "test_injected_build_failure_preserves_status_and_removes_backup"
+)
 
 
 def utc_now() -> str:
@@ -381,6 +385,8 @@ def _safe_test_id(value: str, suite_name: str) -> bool:
     if not re.fullmatch(r"[A-Za-z0-9_.]+", value):
         return False
     if suite_name == "foundation":
+        if value.removeprefix("tests.") == FOUNDATION_NEGATIVE_PROBE_TEST_ID:
+            return True
         return value.startswith(
             (
                 "test_foundationctl.",
