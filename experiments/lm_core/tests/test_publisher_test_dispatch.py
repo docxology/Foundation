@@ -8,8 +8,17 @@ from unittest.mock import call, patch
 
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE_NAMES = ("test_scientific_result_publisher", "test_cue_v14_publisher_binding")
+BASE_NAMES = (
+    "test_scientific_result_publisher",
+    "test_cue_v14_publisher_binding",
+    "test_cue_association_frontier_route",
+    "test_cue_association_rule_probe",
+)
 FULL_NAMES = tuple(f"experiments.lm_core.tests.{name}" for name in BASE_NAMES)
+# The nested Multiwell suite is outside the ordinary discovery directory.
+EXACT_NAMES = FULL_NAMES + (
+    "experiments.lm_core.nursery_multiwell_append_recall_v2.tests.test_multiwell_append_recall",
+)
 PROXY_MODULE = "test_scientific_result_publisher_runtime"
 
 
@@ -51,7 +60,7 @@ class PublisherTestDispatchTests(unittest.TestCase):
 
     def test_closed_inventories_agree_and_include_both_modules(self):
         self.assertEqual(ambient.EXACT_RUNTIME_MODULES, BASE_NAMES)
-        self.assertEqual(exact.PUBLISHER_TEST_MODULES, FULL_NAMES)
+        self.assertEqual(exact.PUBLISHER_TEST_MODULES, EXACT_NAMES)
         self.assertEqual(tuple(name.rsplit(".", 1)[-1] for name in FULL_NAMES), BASE_NAMES)
 
     def test_ambient_excludes_both_before_loading_and_keeps_other_modules(self):
@@ -92,11 +101,11 @@ class PublisherTestDispatchTests(unittest.TestCase):
         with patch.object(unittest.defaultTestLoader, "loadTestsFromName",
                           side_effect=lambda name: unittest.TestSuite([synthetic_case(name)])) as loader:
             result = exact._publisher_suite()
-        self.assertEqual(loader.call_args_list, [call(name) for name in FULL_NAMES])
-        self.assertEqual(result.countTestCases(), 2)
+        self.assertEqual(loader.call_args_list, [call(name) for name in EXACT_NAMES])
+        self.assertEqual(result.countTestCases(), len(EXACT_NAMES))
 
     def test_exact_rejects_each_empty_module_even_when_other_is_nonempty(self):
-        for empty in FULL_NAMES:
+        for empty in EXACT_NAMES:
             def suite(name):
                 return unittest.TestSuite([] if name == empty else [synthetic_case(name)])
             with self.subTest(empty=empty), \
@@ -118,14 +127,14 @@ class PublisherTestDispatchTests(unittest.TestCase):
             exact._publisher_suite()
 
     def test_exact_rejects_duplicate_test_ids(self):
-        duplicate = synthetic_case(FULL_NAMES[0])
+        duplicate = synthetic_case(EXACT_NAMES[0])
         with patch.object(unittest.defaultTestLoader, "loadTestsFromName",
                           return_value=unittest.TestSuite([duplicate, duplicate])), \
                 self.assertRaisesRegex(RuntimeError, "duplicate publisher test id"):
             exact._publisher_suite()
 
     def test_exact_rejects_test_id_with_wrong_owner_prefix(self):
-        case = synthetic_case(FULL_NAMES[0])
+        case = synthetic_case(EXACT_NAMES[0])
         case.id = lambda: "unexpected_module.Synthetic.test_case"
         with patch.object(unittest.defaultTestLoader, "loadTestsFromName",
                           return_value=unittest.TestSuite([case])), \
@@ -133,7 +142,7 @@ class PublisherTestDispatchTests(unittest.TestCase):
             exact._publisher_suite()
 
     def test_exact_rejects_empty_or_duplicate_configuration(self):
-        for names in ((), (FULL_NAMES[0], FULL_NAMES[0])):
+        for names in ((), (EXACT_NAMES[0], EXACT_NAMES[0])):
             with self.subTest(names=names), patch.object(exact, "PUBLISHER_TEST_MODULES", names), \
                     self.assertRaisesRegex(RuntimeError, "configuration is empty or duplicated"):
                 exact._publisher_suite()

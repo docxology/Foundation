@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import json
 from pathlib import Path
 import sys
 import time
@@ -21,8 +22,10 @@ from experiments.lm_core.nursery_cue_association_rule_probe_v1 import model, run
 class CueAssociationRuleProbeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        cls.linux_witness = sys.platform == "linux" and sys.version_info[:2] == (3, 15)
         cls.summary = runner.build_summary(
-            deadline=time.monotonic() + runner.INTERNAL_WALL_SECONDS
+            deadline=time.monotonic() + runner.INTERNAL_WALL_SECONDS,
+            tooling_witness=sys.version_info[:2] == (3, 15),
         )
 
     def test_activated_predecessor_and_cue_are_bound_directly(self) -> None:
@@ -36,25 +39,47 @@ class CueAssociationRuleProbeTests(unittest.TestCase):
         )
         self.assertFalse(self.summary["scientific_credit"])
 
-    def test_replay_fixtures_and_completed_label_control(self) -> None:
-        replay = self.summary["training_replay"]
-        self.assertTrue(replay["endpoint_replay_matches"])
+    def test_historical_replay_identity(self) -> None:
+        raw = (ROOT / runner.RESULT_RELATIVE).read_bytes()
         self.assertEqual(
-            replay["baseline_association_sha256"], model.EXPECTED_BASELINE_DIGEST
+            runner.sha256_bytes(raw),
+            "43fe4ad8d23869080b62b7a6ad342ca776fedae3fce31a80c6fdbed9a9c41ac1",
         )
+        historical = json.loads(raw)["training_replay"]
+        self.assertIs(historical["endpoint_replay_matches"], True)
+        self.assertEqual(historical["baseline_association_sha256"], model.EXPECTED_BASELINE_DIGEST)
         self.assertEqual(
-            tuple(
-                row["transient_endpoint_sha256"]
-                for row in replay["presentations"]
-            ),
+            tuple(row["transient_endpoint_sha256"] for row in historical["presentations"]),
             model.EXPECTED_ENDPOINT_DIGESTS,
         )
-        self.assertTrue(
-            all(
-                row["completed_endpoint"]["endpoint_pass"]
-                for row in replay["presentations"]
+
+    def test_replay_fixtures_and_completed_label_control(self) -> None:
+        replay = self.summary["training_replay"]
+        expected_endpoints = model.EXPECTED_ENDPOINT_DIGESTS
+        expected_baseline = model.EXPECTED_BASELINE_DIGEST
+        if self.linux_witness:
+            # Both Linux Python 3.12 / NumPy 2.3 and 3.15 / 2.6 reproduce
+            # this first endpoint. Rowwise and per-cell complex128 updates
+            # reproduce the same final matrix. Keep the historical rejection.
+            expected_endpoints = (
+                "d53039c9bfbf5e5e6249968514160789eadcf4bc88304992cf491c1213ddc52b",
+                *model.EXPECTED_ENDPOINT_DIGESTS[1:],
             )
+            expected_baseline = "62b206f46f93b6cd6e87534e76a34d39880f50852705f8e293efc5b88160f57d"
+            self.assertIs(replay["endpoint_replay_matches"], False)
+            self.assertEqual(self.summary["terminal_token"], "P2_RULE_ENDPOINT_REPLAY_MISMATCH")
+        else:
+            self.assertIs(replay["endpoint_replay_matches"], True)
+        self.assertEqual(replay["baseline_association_sha256"], expected_baseline)
+        self.assertEqual(
+            tuple(row["transient_endpoint_sha256"] for row in replay["presentations"]),
+            expected_endpoints,
         )
+        original = json.loads((ROOT / runner.RESULT_RELATIVE).read_bytes())["training_replay"]
+        for live, recorded in zip(replay["presentations"], original["presentations"], strict=True):
+            self.assertIs(live["completed_endpoint"]["endpoint_pass"], True)
+            self.assertEqual(live["completed_endpoint"], recorded["completed_endpoint"])
+            self.assertEqual(live["completed_endpoint_sha256"], recorded["completed_endpoint_sha256"])
 
     def test_literal_running_mean_and_nlms_updates(self) -> None:
         state = model.cue.wrap(

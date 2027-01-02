@@ -29,6 +29,7 @@ SHARED_CONTROLS = ("researchctl", "foundationctl", "governancectl", "foundation-
 SHARED_AREAS = ("experiments/lm_core/command_center/", "experiments/lm_core/reconciliation/",
                 "experiments/lm_core/tests/test_review_gate", "program/living_mind/", "generated/living_mind_")
 PYTHON = sys.executable
+EXACT_TOOLING_WRAPPER = "experiments/lm_core/run_exact_tooling.sh"
 
 
 
@@ -200,7 +201,7 @@ def commands(track, *, native=False):
         ]
     if track == "living-mind":
         return [
-            ("experiments/lm_core/run_exact_python.sh", "-c", "pass"),
+            (EXACT_TOOLING_WRAPPER, "-c", "pass"),
             (PYTHON, "experiments/lm_core/render_status.py", "--check"),
             (PYTHON, "ci/run_living_mind_unittest.py", "discover", "-s", "experiments/lm_core/tests", "-p", "test_*.py"),
             *((PYTHON, "certs/" + script) for script in (
@@ -217,10 +218,14 @@ def commands(track, *, native=False):
 def run(track):
     start = time.monotonic()
     native = track == "math" and (ROOT / ".lake/build/bin/gen_views").is_file()
+    environment = os.environ | {"PYTHONDONTWRITEBYTECODE": "1"}
     for argv in commands(track, native=native):
         print(f"[{track}] {' '.join(argv)}", flush=True)
         before = time.monotonic()
-        subprocess.run(argv, check=True, cwd=ROOT, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        env = environment
+        if argv[0] == EXACT_TOOLING_WRAPPER:
+            env = environment | {"FOUNDATION_TOOLING_BOOTSTRAP_PYTHON": PYTHON}
+        subprocess.run(argv, check=True, cwd=ROOT, env=env)
         print(f"[{track}] {time.monotonic() - before:.1f}s", flush=True)
     print(f"{track} checks passed in {time.monotonic() - start:.1f}s. No certification issued.", flush=True)
 

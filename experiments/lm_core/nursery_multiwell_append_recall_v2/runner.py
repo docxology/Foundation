@@ -72,6 +72,13 @@ SOURCE_PATHS = (
 )
 
 
+SUCCESSOR_SYNTHETIC_SOURCE_PATHS = (
+    "ci/multiwell_v2_numeric_witness.py",
+    "experiments/lm_core/exact_tooling.py",
+    "experiments/lm_core/run_exact_tooling.sh",
+)
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -89,9 +96,10 @@ def load_json(path: Path, label: str) -> dict[str, Any]:
     return value
 
 
-def source_manifest() -> dict[str, str]:
+def source_manifest(*, successor_synthetic: bool = False) -> dict[str, str]:
+    paths = SOURCE_PATHS + SUCCESSOR_SYNTHETIC_SOURCE_PATHS if successor_synthetic else SOURCE_PATHS
     result: dict[str, str] = {}
-    for relative in SOURCE_PATHS:
+    for relative in paths:
         path = ROOT / relative
         model.require(path.is_file(), f"reviewed source path absent: {relative}")
         result[relative] = sha256_file(path)
@@ -928,6 +936,22 @@ def _enforce_output(out: Path, *, complete: bool) -> list[dict[str, Any]]:
     return rows
 
 
+def require_execution_runtime(*, governed: bool) -> None:
+    if governed or sys.version_info[:3] == (3, 12, 11):
+        model.require(sys.version_info[:3] == (3, 12, 11), "exact CPython 3.12.11 is required")
+        model.require(np.__version__ == "2.2.6", "exact NumPy 2.2.6 is required")
+        return
+
+    from experiments.lm_core import exact_tooling
+
+    try:
+        toolchain = exact_tooling.toolchain_root(ROOT)
+        exact_tooling.authenticate_process(toolchain)
+        exact_tooling.verify_installed_numpy(toolchain)
+    except (OSError, exact_tooling.RuntimeIdentityError) as exc:
+        raise model.MultiwellError("synthetic mode requires the authenticated tooling runtime") from exc
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("governed", "synthetic"), required=True)
@@ -965,8 +989,7 @@ def main() -> int:
         include_controls = False
 
     model.require(not out.exists(), "output directory already exists")
-    model.require(sys.version_info[:3] == (3, 12, 11), "exact CPython 3.12.11 is required")
-    model.require(np.__version__ == "2.2.6", "exact NumPy 2.2.6 is required")
+    require_execution_runtime(governed=governed)
     prereg = load_json(ROOT / PREREG_RELATIVE, "scientific preregistration")
     model.require(prereg["protocol_evidence_id"] == model.PROTOCOL_ID, "protocol identity drift")
     model.require(
@@ -980,9 +1003,15 @@ def main() -> int:
     )
     model.require(prereg["execution"]["phase_timeout_seconds"] == INTERNAL_TIMEOUT_SECONDS, "timeout drift")
     model.validate_graph()
-    structural = model.validate_structural_census()
+    successor_synthetic = not governed and sys.version_info[:3] != (3, 12, 11)
+    if successor_synthetic:
+        from ci.multiwell_v2_numeric_witness import validate_structural_census
+
+        structural = validate_structural_census()
+    else:
+        structural = model.validate_structural_census()
     force_sign = model.validate_force_sign()
-    sources = source_manifest()
+    sources = source_manifest(successor_synthetic=successor_synthetic)
     started = time.monotonic()
     deadline = started + INTERNAL_TIMEOUT_SECONDS
 

@@ -796,7 +796,20 @@ def build_result(
     deadline: float,
     activity: Mapping[str, Any] | None,
     prereg: Mapping[str, Any],
+    successor_synthetic: bool = False,
 ) -> dict[str, Any]:
+    if successor_synthetic:
+        model.require(
+            not governed
+            and tuple(seed_values) == (model.SYNTHETIC_SEED,)
+            and activity is None
+            and (pulse_duration, release_duration, direct_duration) == (0.02, 0.02, 0.02)
+            and direct_replicates == 2,
+            "tooling census is restricted to the synthetic cue fixture",
+        )
+        from ci.multiwell_v2_numeric_witness import validate_structural_census
+
+        structural = validate_structural_census()
     associations: dict[int, np.ndarray] = {}
     training_receipts: dict[str, Any] = {}
     for prefix in model.ALL_PREFIXES:
@@ -817,7 +830,8 @@ def build_result(
         for index, seed in enumerate(seed_values)
     ]
     summary = _aggregate(units)
-    structural = model.validate_structural_census()
+    if not successor_synthetic:
+        structural = model.validate_structural_census()
     return {
         "claim_ceiling": prereg["claim_ceiling"],
         "command_id": model.COMMAND_ID,

@@ -29,6 +29,7 @@ import threading
 import types
 from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
+from experiments.lm_core import exact_tooling
 from experiments.lm_core.command_center import research_executor, work_objects
 
 
@@ -2566,36 +2567,58 @@ def _load_authenticated_nursery_multiwell_v2_numpy() -> Any:
     global _AUTHENTICATED_NURSERY_MULTIWELL_V2_NUMPY
 
     publisher_root = Path(__file__).resolve(strict=True).parents[3]
-    runtime_root = (
-        _git_common_directory(publisher_root)
-        / "foundation-coordination-v1/research-runtime-v1/toolchains/cpython-3.12.11"
-    )
-    expected_python = runtime_root / "bin/python3.12"
-    expected_site = runtime_root / "lib/python3.12/site-packages"
-    try:
-        python_info = expected_python.stat(follow_symlinks=False)
-        actual_python = Path(sys.executable).resolve(strict=True)
-    except OSError as exc:
-        raise PublicationError(
-            "Multiwell V2 publisher exact research Python is unavailable; "
-            "launch researchctl through experiments/lm_core/run_exact_python.sh"
-        ) from exc
-    if (
-        expected_python.is_symlink()
-        or not stat.S_ISREG(python_info.st_mode)
-        or python_info.st_nlink != 1
-        or python_info.st_mode & 0o111 == 0
-        or actual_python != expected_python.resolve(strict=True)
-        or sys.version_info[:3] != NURSERY_MULTIWELL_V2_PYTHON_VERSION
-        or sys.flags.isolated != 1
-        or sys.flags.no_user_site != 1
-        or not sys.dont_write_bytecode
-        or _sha256_file(expected_python) != NURSERY_MULTIWELL_V2_PYTHON_SHA256
-    ):
-        raise PublicationError(
-            "Multiwell V2 publisher requires exact isolated CPython 3.12.11; "
-            "launch researchctl through experiments/lm_core/run_exact_python.sh"
+    successor_runtime = sys.version_info[:3] == exact_tooling.VERSION
+    if successor_runtime:
+        try:
+            runtime_root = exact_tooling.toolchain_root(publisher_root)
+            exact_tooling.authenticate_process(runtime_root)
+        except (OSError, exact_tooling.RuntimeIdentityError) as exc:
+            raise PublicationError(
+                "publisher requires authenticated isolated tooling Python; use "
+                "experiments/lm_core/run_exact_tooling.sh or the historical "
+                "experiments/lm_core/run_exact_python.sh"
+            ) from exc
+        expected_site = runtime_root / exact_tooling.SITE_PACKAGES
+        runtime_import_path = exact_tooling.runtime_import_path(runtime_root)
+        numpy_version = exact_tooling.NUMPY_VERSION
+    else:
+        runtime_root = (
+            _git_common_directory(publisher_root)
+            / "foundation-coordination-v1/research-runtime-v1/toolchains/cpython-3.12.11"
         )
+        expected_python = runtime_root / "bin/python3.12"
+        expected_site = runtime_root / "lib/python3.12/site-packages"
+        try:
+            python_info = expected_python.stat(follow_symlinks=False)
+            actual_python = Path(sys.executable).resolve(strict=True)
+        except OSError as exc:
+            raise PublicationError(
+                "Multiwell V2 publisher exact research Python is unavailable; "
+                "launch researchctl through experiments/lm_core/run_exact_python.sh"
+            ) from exc
+        if (
+            expected_python.is_symlink()
+            or not stat.S_ISREG(python_info.st_mode)
+            or python_info.st_nlink != 1
+            or python_info.st_mode & 0o111 == 0
+            or actual_python != expected_python.resolve(strict=True)
+            or sys.version_info[:3] != NURSERY_MULTIWELL_V2_PYTHON_VERSION
+            or sys.flags.isolated != 1
+            or sys.flags.no_user_site != 1
+            or not sys.dont_write_bytecode
+            or _sha256_file(expected_python) != NURSERY_MULTIWELL_V2_PYTHON_SHA256
+        ):
+            raise PublicationError(
+                "Multiwell V2 publisher requires exact isolated CPython 3.12.11; "
+                "launch researchctl through experiments/lm_core/run_exact_python.sh"
+            )
+        stdlib = runtime_root / "lib/python3.12"
+        runtime_import_path = [
+            str(path)
+            for path in (runtime_root / "lib/python312.zip", stdlib,
+                         stdlib / "lib-dynload", expected_site)
+        ]
+        numpy_version = NURSERY_MULTIWELL_V2_NUMPY_VERSION
 
     numpy_module = _AUTHENTICATED_NURSERY_MULTIWELL_V2_NUMPY
     if numpy_module is None:
@@ -2612,14 +2635,8 @@ def _load_authenticated_nursery_multiwell_v2_numpy() -> Any:
                 )
         else:
             previous_path = list(sys.path)
-            runtime_import_path = [
-                runtime_root / "lib/python312.zip",
-                runtime_root / "lib/python3.12",
-                runtime_root / "lib/python3.12/lib-dynload",
-                expected_site,
-            ]
             try:
-                sys.path[:] = [str(path) for path in runtime_import_path]
+                sys.path[:] = runtime_import_path
                 importlib.invalidate_caches()
                 numpy_module = importlib.import_module("numpy")
             except Exception as exc:
@@ -2638,7 +2655,10 @@ def _load_authenticated_nursery_multiwell_v2_numpy() -> Any:
         raise PublicationError("Multiwell V2 authenticated NumPy identity changed")
     origin = getattr(numpy_module, "__file__", None)
     try:
-        expected_init = (expected_site / "numpy/__init__.py").resolve(strict=True)
+        numpy_init = expected_site / "numpy/__init__.py"
+        expected_init = numpy_init.resolve(strict=True)
+        if successor_runtime and expected_init != numpy_init:
+            raise PublicationError("Multiwell V2 NumPy identity differs from exact runtime")
         resolved_numpy_origin = (
             Path(origin).resolve(strict=True) if isinstance(origin, str) else None
         )
@@ -2648,7 +2668,7 @@ def _load_authenticated_nursery_multiwell_v2_numpy() -> Any:
         ) from exc
     if (
         getattr(numpy_module, "__version__", None)
-        != NURSERY_MULTIWELL_V2_NUMPY_VERSION
+        != numpy_version
         or resolved_numpy_origin != expected_init
     ):
         raise PublicationError("Multiwell V2 NumPy identity differs from exact runtime")
@@ -3916,6 +3936,11 @@ def _validate_rr02_qwen_hybrid_learning_v2(
 
 
 PROTOCOL_ADAPTERS["RR02_QWEN_HYBRID_LEARNING_V2"] = _validate_rr02_qwen_hybrid_learning_v2
+
+# Production has no 3.15 publication authority. Only the isolated synthetic
+# fixture registers an adapter here. Loading the test runtime must never
+# authorize existing protocols, new adapters, or aliases by default.
+TOOLING_PUBLICATION_PROTOCOLS: frozenset[str] = frozenset()
 
 
 def _run_directory(coord_home: Path, work_id: str, run_id: str) -> Path:
@@ -5460,6 +5485,21 @@ def publish_result(
     # numeric authority, before a fence or incident can be written.
     _load_authenticated_nursery_multiwell_v2_numpy()
     repo_root = repo_root.resolve(strict=True)
+    if sys.version_info[:3] == exact_tooling.VERSION:
+        if not TOOLING_PUBLICATION_PROTOCOLS:
+            raise PublicationError(
+                "historical publication or recovery requires exact isolated CPython 3.12.11"
+            )
+        # Resolve the registered contract on the canonical repository. The
+        # execution worktree may still contain a recoverable orphan receipt.
+        _, _, registered, _ = _load_governance(repo_root, work_id, recover=recover)
+        commands = registered.get("exact_commands", [])
+        if (
+            _protocol_id(registered) not in TOOLING_PUBLICATION_PROTOCOLS
+            or not commands
+            or any(cmd.get("argv", [])[:1] != [exact_tooling.WRAPPER] for cmd in commands)
+        ):
+            raise PublicationError("WorkSpec lacks tooling publication authority")
     run_dir = _run_directory(coord_home, work_id, run_id)
     fence: int | None = None
     runtime_file_sha256: str | None = None
@@ -5491,6 +5531,8 @@ def publish_result(
         records, _, spec, candidate = _load_governance(
             worktree, work_id, recover=recover
         )
+        if sys.version_info[:3] == exact_tooling.VERSION and spec != registered:
+            raise PublicationError("WorkSpec differs across publication worktrees")
         receipt, verified_raw, execution, streams, stream_raw = _validate_operational_receipt(
             run_dir, work_id, run_id, spec, candidate
         )

@@ -141,6 +141,45 @@ class VerificationTracks(unittest.TestCase):
         self.assertIn("if: matrix.track == 'living-mind' || matrix.track == 'integration'\n"
                       "        run: python -m pip install --requirement certs/requirements-certs.txt", workflow)
 
+    def test_living_mind_prepares_pinned_lake_for_formal_candidate_tests(self):
+        workflow = (ROOT / ".github/workflows/foundation-ci.yml").read_text()
+        install = workflow.split("- name: Install Lean toolchain", 1)[1].split("- name:", 1)[0]
+        self.assertIn("matrix.track == 'living-mind'", install)
+        prep = workflow.split("- name: Prepare Lake for formal candidate tests", 1)[1]
+        step = prep.split("- name:", 1)[0]
+        self.assertIn("if: matrix.track == 'living-mind'", step)
+        self.assertIn("lake env true", step)
+        self.assertIn("git diff --exit-code -- lean-toolchain lake-manifest.json", step)
+        self.assertNotIn("lake build", step)
+        self.assertIn("- name: Verify affected track", prep)
+
+    def test_exact_tooling_is_provisioned_before_publisher_gates(self):
+        workflows = ROOT / ".github/workflows"
+        install = "run: python3 -I -B ci/install_exact_tooling.py"
+        for name in ("foundation-ci.yml", "foundation-forensic.yml"):
+            workflow = (workflows / name).read_text()
+            with self.subTest(workflow=name):
+                self.assertEqual(workflow.count(install), 1)
+                self.assertLess(workflow.index(install), workflow.index("run: bash ci/check.sh"))
+                if name == "foundation-ci.yml":
+                    self.assertIn("if: matrix.track == 'living-mind' || matrix.track == 'integration'\n"
+                                  "        " + install, workflow)
+                    self.assertLess(workflow.index(install), workflow.index("run: python3 -I -B ci/verify_tracks.py --track"))
+
+    def test_living_mind_preflight_passes_selected_interpreter(self):
+        key = "FOUNDATION_TOOLING_BOOTSTRAP_PYTHON"
+        with (
+            mock.patch.object(tracks, "PYTHON", "/selected/venv/bin/python"),
+            mock.patch.dict(tracks.os.environ, {key: "/unselected/python"}),
+            mock.patch.object(tracks.subprocess, "run") as run,
+            mock.patch("builtins.print"),
+        ):
+            tracks.run("living-mind")
+            preflight = run.call_args_list[0]
+            self.assertEqual(preflight.args[0][0], tracks.EXACT_TOOLING_WRAPPER)
+            self.assertEqual(preflight.kwargs["env"][key], tracks.PYTHON)
+            self.assertEqual(tracks.os.environ[key], "/unselected/python")
+
     def test_failed_cache_stops_before_build(self):
         with mock.patch.object(tracks.subprocess, "run") as run:
             run.side_effect = [None, subprocess.CalledProcessError(1, "cache")]
@@ -154,7 +193,8 @@ class VerificationTracks(unittest.TestCase):
                     if line.startswith("run_gate ") and " certs/" in line}
         self.assertTrue(expected)
         self.assertEqual(actual, expected)
-        self.assertIn("run_exact_python.sh", tracks.commands("living-mind")[0][0])
+        self.assertEqual(tracks.commands("living-mind")[0],
+                         ("experiments/lm_core/run_exact_tooling.sh", "-c", "pass"))
         self.assertTrue(any("test_foundationctl*.py" in c for c in tracks.commands("governance")))
 
     def test_plan_is_read_only_json(self):

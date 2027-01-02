@@ -1,0 +1,27 @@
+{
+  "actor": "foundation-intake-author",
+  "at": "2027-01-02T04:11:31.512074Z",
+  "branch": "codex/foundation-pr3-registration",
+  "commit": "41994f439170fd10ab12cc9fe8ae8d7d45ba5cac",
+  "content_sha256": "cf2041c3e216d7fe3298ea2b088fb6a07c9f212f82638548b1b87ba1a68c0d7e",
+  "id": "20270102T041131Z-OPS-INTAKE-handoff-cf2041c3e216",
+  "kind": "handoff",
+  "packet": "OPS-INTAKE",
+  "payload": {
+    "dirty_paths": [
+      "?? program/events/20270102T041129Z-OPS-PYTHON315-PR3-decision-552bed5a4dd9.json",
+      "?? program/packets/OPS-PYTHON315-PR3.json"
+    ],
+    "model": "unspecified",
+    "next_actions": [
+      "Owner to reconcile preliminary signal-identity findings and obtain capacity before proposing the packet."
+    ],
+    "provider": "openai",
+    "role": "author",
+    "session": "20270102T041128Z-foundation-intake-author-2d051b2a",
+    "status": "complete",
+    "summary": "Registered the operations scout for Foundation PR #3 and reserved the distinct GPT-6.2 Sol referee, /root/foundation_pr3_fresh_referee. Both active operations slots remain occupied.",
+    "validation": []
+  },
+  "schema_version": 1
+}

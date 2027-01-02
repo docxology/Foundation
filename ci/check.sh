@@ -24,12 +24,13 @@ resolve_cert_python() {
     "$(command -v python3 || true)"
   do
     [[ -n "$candidate" && -x "$candidate" ]] || continue
-    if "$candidate" -c 'import numpy, scipy' >/dev/null 2>&1; then
+    if "$candidate" -I -B -c 'import sys, numpy, scipy
+sys.exit(sys.version_info[:2] != (3, 15))' >/dev/null 2>&1; then
       printf '%s\n' "$candidate"
       return 0
     fi
   done
-  echo "FAIL: no Python with numpy+scipy found." >&2
+  echo "FAIL: no Python 3.15 with numpy+scipy found." >&2
   echo "Create .venv and install certs/requirements-certs.txt, or set FOUNDATION_PYTHON." >&2
   return 1
 }

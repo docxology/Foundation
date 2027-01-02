@@ -841,6 +841,19 @@ def sanitize_environment(extra: Mapping[str, str] | None = None) -> dict[str, st
     return environment
 
 
+def positive_suite_environment(
+    lease_nonce: str, telemetry: Path, *, cert_python: Path | None = None
+) -> dict[str, str]:
+    extra = {
+        "FOUNDATION_REVIEW_LEASE_NONCE": lease_nonce,
+        "FOUNDATION_TELEMETRY_OUTPUT_DIR": str(telemetry),
+    }
+    if cert_python is not None:
+        # ci/check.sh must use the preflight selection, including its venv path.
+        extra["FOUNDATION_PYTHON"] = str(cert_python)
+    return sanitize_environment(extra)
+
+
 def resolve_cert_python(repo: Path, explicit: Path | None = None) -> Path:
     common = common_git_dir(repo)
     common_root = common.parent
@@ -861,7 +874,8 @@ def resolve_cert_python(repo: Path, explicit: Path | None = None) -> Path:
         if not candidate.is_file() or not os.access(candidate, os.X_OK):
             continue
         result = subprocess.run(
-            [str(candidate), "-c", "import numpy, scipy"],
+            [str(candidate), "-I", "-B", "-c",
+             "import sys, numpy, scipy; sys.exit(sys.version_info[:2] != (3, 15))"],
             cwd=repo,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -873,7 +887,7 @@ def resolve_cert_python(repo: Path, explicit: Path | None = None) -> Path:
             # to the Cellar/system executable discards ``pyvenv.cfg`` discovery
             # and silently loses the certified numpy/scipy environment.
             return Path(os.path.abspath(candidate))
-    raise ReviewGateError("no review Python with numpy+scipy is available")
+    raise ReviewGateError("no review Python 3.15 with numpy+scipy is available")
 
 
 def cache_source_path(value: Path) -> Path:
@@ -1611,11 +1625,8 @@ def run_review(args: argparse.Namespace) -> int:
         error: str | None = None
         hostile: Path | None = None
         try:
-            positive_environment = sanitize_environment(
-                {
-                    "FOUNDATION_REVIEW_LEASE_NONCE": lease_nonce,
-                    "FOUNDATION_TELEMETRY_OUTPUT_DIR": str(telemetry),
-                }
+            positive_environment = positive_suite_environment(
+                lease_nonce, telemetry, cert_python=python if profile == "full" else None
             )
             name, argv = suites[0]
             print(f"== Review suite 1/{len(suites)}, single invocation: {name} ==", flush=True)

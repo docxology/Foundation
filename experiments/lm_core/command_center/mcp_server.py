@@ -13,6 +13,7 @@ import ast
 import hashlib
 import importlib.machinery
 import importlib.metadata
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -120,9 +121,15 @@ def verify_launch_hashes() -> None:
 
 
 def load_control_plane() -> Any:
-    return importlib.machinery.SourceFileLoader(
+    loader = importlib.machinery.SourceFileLoader(
         "foundation_command_center_control_plane", str(FOUNDATIONCTL_PATH)
-    ).load_module()
+    )
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    if spec is None:
+        raise ImportError(f"cannot load Foundation control plane from {FOUNDATIONCTL_PATH}")
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
 
 
 def required_environment(name: str) -> str:

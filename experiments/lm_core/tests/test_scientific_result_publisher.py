@@ -15,6 +15,7 @@ import unittest
 from unittest import mock
 from types import SimpleNamespace
 
+from experiments.lm_core import exact_tooling
 from experiments.lm_core.command_center import research_executor
 from experiments.lm_core.command_center import scientific_result_publisher as publisher
 from experiments.lm_core.command_center import work_objects
@@ -89,7 +90,7 @@ class ScientificResultPublisherTests(unittest.TestCase):
         self.run_id = "synthetic-run-001"
         profile = research_executor.safe_environment_profile()
         self.command = {
-            "argv": ["python3", "synthetic-runner.py"],
+            "argv": [exact_tooling.WRAPPER, "synthetic-runner.py"],
             "command_id": "RUN_SYNTHETIC_SCIENCE",
             "cwd": ".",
             "environment_sha256": profile["sha256"],
@@ -370,6 +371,9 @@ class ScientificResultPublisherTests(unittest.TestCase):
                 {SYNTHETIC_PROTOCOL: self.synthetic_adapter},
                 clear=False,
             ),
+            mock.patch.object(
+                publisher, "TOOLING_PUBLICATION_PROTOCOLS", frozenset({SYNTHETIC_PROTOCOL})
+            ),
             mock.patch.object(publisher, "_load_governance", side_effect=self.governance),
             mock.patch.object(publisher, "_validate_authority_snapshot"),
             mock.patch.object(work_objects, "require_activation"),
@@ -394,6 +398,41 @@ class ScientificResultPublisherTests(unittest.TestCase):
     def test_run_receipt_uses_single_mutation_boundary_validation(self) -> None:
         self.publish()
         self.assertEqual(self.proposed_validation_calls, 1)
+
+    def test_tooling_runtime_has_no_publication_or_recovery_authority(self) -> None:
+        self.assertEqual(publisher.TOOLING_PUBLICATION_PROTOCOLS, frozenset())
+        for recover in (False, True):
+            with (
+                self.subTest(recover=recover),
+                mock.patch.object(publisher, "_run_directory") as locate,
+                mock.patch.object(publisher, "_acquire_fence") as fence,
+                mock.patch.object(publisher, "_record_incident") as incident,
+                self.assertRaisesRegex(publisher.PublicationError, "exact isolated CPython 3.12.11"),
+            ):
+                publisher.publish_result(
+                    repo_root=self.canonical,
+                    coord_home=self.coord,
+                    work_id=self.work_id,
+                    run_id=self.run_id,
+                    publisher_actor="result-publisher",
+                    recover=recover,
+                )
+            locate.assert_not_called()
+            fence.assert_not_called()
+            incident.assert_not_called()
+
+    def test_tooling_fixture_rejects_historical_adapters_and_commands(self) -> None:
+        for protocol in (*publisher.PROTOCOL_ADAPTERS,
+                         publisher.EP_V4_PROTOCOL_ID + "_SUCCESSOR_009_RECOVERY_ONCE"):
+            self.spec["question"]["protocol_evidence_id"] = protocol
+            with self.subTest(protocol=protocol), self.assertRaisesRegex(
+                publisher.PublicationError, "lacks tooling publication authority"
+            ):
+                self.publish()
+        self.spec["question"]["protocol_evidence_id"] = SYNTHETIC_PROTOCOL
+        self.spec["exact_commands"][0]["argv"][0] = "experiments/lm_core/run_exact_python.sh"
+        with self.assertRaisesRegex(publisher.PublicationError, "lacks tooling publication authority"):
+            self.publish()
 
     def test_ep_v4_successor_alias_is_closed_and_identity_preserving(self) -> None:
         base = publisher.PROTOCOL_ADAPTERS[publisher.EP_V4_PROTOCOL_ID]
@@ -575,7 +614,7 @@ class ScientificResultPublisherTests(unittest.TestCase):
 
         fake_numpy = SimpleNamespace(
             __file__=str(hostile / "numpy.py"),
-            __version__="2.2.6",
+            __version__=exact_tooling.NUMPY_VERSION,
         )
         with (
             mock.patch.dict(sys.modules, {"numpy": fake_numpy}),
@@ -1000,7 +1039,7 @@ class ScientificResultPublisherTests(unittest.TestCase):
             self.assertIs(validator.np, sys.modules["numpy"])
             self.assertIs(validator.model.np, sys.modules["numpy"])
             self.assertIs(validator.runner.np, sys.modules["numpy"])
-            self.assertEqual(sys.modules["numpy"].__version__, "2.2.6")
+            self.assertEqual(sys.modules["numpy"].__version__, exact_tooling.NUMPY_VERSION)
             self.assertEqual(
                 [Path(row).resolve() for row in sys.modules["experiments"].__path__],
                 [(self.repo / "experiments").resolve()],
@@ -1095,7 +1134,7 @@ class ScientificResultPublisherTests(unittest.TestCase):
             "sys.path.insert(0,str(hostile));"
             "n=p._load_authenticated_nursery_multiwell_v2_numpy();"
             "assert pathlib.Path(n.__file__).resolve()!=hostile/'numpy.py';"
-            "assert n.__version__=='2.2.6';"
+            "assert n.__version__==p.exact_tooling.NUMPY_VERSION;"
             "print('AUTHENTICATED_NUMPY_SHADOW_REJECTED')"
         )
         completed = subprocess.run(
@@ -1125,7 +1164,7 @@ class ScientificResultPublisherTests(unittest.TestCase):
             "scientific_result_publisher as p;"
             "fake=types.ModuleType('numpy');"
             "fake.__file__=str(root/'numpy.py');"
-            "fake.__version__='2.2.6';"
+            "fake.__version__=p.exact_tooling.NUMPY_VERSION;"
             "sys.modules['numpy']=fake;"
             "caught=False;"
             "\ntry:p._load_authenticated_nursery_multiwell_v2_numpy()"

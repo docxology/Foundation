@@ -30,12 +30,12 @@ Record that starting commit with your results. Run the following commands from t
 
 ## Run a small replication
 
-Use a POSIX shell and Python 3.11. The README example uses NumPy and Numba. The certificate requirements pin NumPy and SciPy. Install Numba alongside them for the oscillator update loop. The first run can take longer while it compiles.
+Use a POSIX shell and Python 3.15. The README example uses Numba, which requires NumPy below 2.6. Use a separate environment for the numerical certificates. The first run can take longer while it compiles.
 
 ```sh
 python3 -m venv .foundation/venv
 . .foundation/venv/bin/activate
-python3 -m pip install -r certs/requirements-certs.txt numba==0.64.0
+python3 -m pip install numpy==2.5.5 numba==0.68.1 llvmlite==0.50.0
 ```
 
 Run [Teach an oscillator network](README.md#teach-an-oscillator-network). Keep the training and evaluation random streams separate. For a small implementation check, compare the packaged organism with its earlier research implementation.
@@ -48,7 +48,7 @@ Agreement shows that two implementations matched on total rewards and the checke
 
 ## Verify the mathematics
 
-Use Git, Python 3.11 or later, [Elan](https://github.com/leanprover/elan) and a working C toolchain. Initial setup needs network access to install Lean and the pinned Mathlib cache. The math check itself runs offline with the Python standard library. You can skip the experiment setup.
+Use Git, Python 3.15, [Elan](https://github.com/leanprover/elan) and a working C toolchain. Initial setup needs network access to install Lean and the pinned Mathlib cache. The math check itself runs offline with the Python standard library. You can skip the experiment setup.
 
 ```sh
 elan toolchain install "$(cat lean-toolchain)"
@@ -88,6 +88,6 @@ Keep each pull request focused. Link the relevant claim, study or theorem, state
 
 **For maintainers and project agents** · Read [AGENTS.md](AGENTS.md), [AGENT.md](docs/governance/AGENT.md) and the [program protocol](program/README.md) before working in a managed checkout. Use the assigned work packet and path lease. For governed Living Mind work, begin at [LIVING_MIND.md](docs/research/LIVING_MIND.md). Independent integration review follows the [review protocol](docs/REVIEW_GATE_PROTOCOL.md).
 
-**Reproduction limits** · Some historical studies refer to local archives. The full publisher tests also require a separately provisioned [research runtime](experiments/lm_core/run_exact_python.sh) in the shared Git directory. The small example and Lean instructions above do not require that runtime. Report missing dependencies with the failing command and revision. Never substitute a different runtime and claim an exact replay.
+**Reproduction limits** · Some historical studies refer to local archives. For the Living Mind track on Linux x86-64 or macOS 14+ arm64, install the [certificate dependencies](certs/requirements-certs.txt) in a fresh Python 3.15 environment. Run `python3 -I -B ci/install_exact_tooling.py` to provision the authenticated publisher test runtime in the shared Git directory. Historical protocols still require their original [research runtime](experiments/lm_core/run_exact_python.sh). Report missing dependencies with the failing command and revision. Never substitute a different runtime and claim an exact replay.
 
 See [LICENSE](LICENSE) for the terms by file type, including the precedence of explicit file headers. Preserve attribution and third-party notices. See [CITATION.cff](CITATION.cff) for citation metadata.

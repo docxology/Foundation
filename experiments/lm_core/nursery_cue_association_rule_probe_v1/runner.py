@@ -102,10 +102,12 @@ def validate_predecessor_binding() -> dict[str, str]:
     }
 
 
-def build_summary(*, deadline: float | None = None) -> dict[str, Any]:
+def build_summary(
+    *, deadline: float | None = None, tooling_witness: bool = False
+) -> dict[str, Any]:
     deadline = deadline if deadline is not None else time.monotonic() + INTERNAL_WALL_SECONDS
     binding = validate_predecessor_binding()
-    result = model.build_core(deadline=deadline)
+    result = model.build_core(deadline=deadline, tooling_witness=tooling_witness)
     result["claim_ceiling"] = (
         "Exact deterministic P2 zero-start engineering localization and one "
         "candidate source-local prediction-error update only. No learned-recall "

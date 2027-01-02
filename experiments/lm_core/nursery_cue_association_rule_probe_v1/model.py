@@ -517,10 +517,15 @@ def classifier(inputs: Mapping[str, Any]) -> str:
     return TERMINAL_TOKENS[12]
 
 
-def build_core(*, deadline: float) -> dict[str, Any]:
+def build_core(*, deadline: float, tooling_witness: bool = False) -> dict[str, Any]:
     require(time.monotonic() < deadline, "rule-probe deadline already expired")
     cue.validate_graph()
-    cue.validate_structural_census()
+    if tooling_witness:
+        from ci.multiwell_v2_numeric_witness import validate_structural_census
+
+        validate_structural_census()
+    else:
+        cue.validate_structural_census()
     rank_one, ideal, algebra = ideal_objects()
     ideal_norm = association_norm(ideal)
     replay = replay_dataset(deadline=deadline)

@@ -66,10 +66,10 @@ python3 -B ci/verify_tracks.py --base main
 
 | Track | Coverage | Prerequisites |
 | --- | --- | --- |
-| Documentation and organization | Public guide checks and discovery tests | Git and standard Python 3.11+ |
-| Mathematics | Offline cache check, library build, audit tool compilation, import coverage, axiom and dependency checks, registry and bridge report comparison | Git, Python 3.11+ standard library, Elan and pinned Mathlib |
-| Research governance | Review controller tests, strict program and rendered views, hypotheses, backlog, declaration map, historical and permissions tests | Full Git history and Python 3.11+ |
-| Living Mind | Exact publisher runtime preflight, status, runtime suite, numerical certificates | Full Git history, certificate Python and the pinned research runtime in the Git common directory |
+| Documentation and organization | Public guide checks and discovery tests | Git and standard Python 3.15 |
+| Mathematics | Offline cache check, library build, audit tool compilation, import coverage, axiom and dependency checks, registry and bridge report comparison | Git, Python 3.15 standard library, Elan and pinned Mathlib |
+| Research governance | Review controller tests, strict program and rendered views, hypotheses, backlog, declaration map, historical and permissions tests | Full Git history and Python 3.15 |
+| Living Mind | Exact publisher runtime preflight, status, runtime suite, numerical certificates | Full Git history, pinned Lean and Lake, certificate Python 3.15 and the authenticated tooling runtime provisioned by `python3 -I -B ci/install_exact_tooling.py` on Linux x86-64 or macOS 14+ arm64 |
 
 The math track asks Lean which modules the library actually imports. It checks
 the working tree against reports generated in a temporary directory. A warm
@@ -85,6 +85,60 @@ the currentness checks. Preview this job matrix with
 committed checkout. The matrix does not consult local receipts or grant cutover.
 Missing or non-ancestor bases trigger the full CI job, as does manual dispatch.
 The scheduled and release workflows retain their separate source rebuild.
+
+### Python 3.15 and Multiwell V2
+
+Use CPython 3.15.3 on Linux x86-64 or Apple silicon with macOS 14 or later.
+Run these commands from a full checkout with the provenance tags. Keep the
+Numba example in its own environment. The full Living Mind track also
+exercises real Lean fixtures. With Elan installed, run
+`MATHLIB_NO_CACHE_ON_UPDATE=1 lake env true` once before the track so the
+checker can resolve the pinned environment without setup messages.
+
+```sh
+python3.15 -m pip install --requirement certs/requirements-certs.txt
+python3.15 -I -B ci/install_exact_tooling.py
+python3.15 -B -m unittest tests.test_exact_tooling tests.test_multiwell_history
+experiments/lm_core/run_exact_tooling.sh ci/run_exact_publisher_unittest.py
+```
+
+The installer verifies the distribution and NumPy wheel by SHA-256 before
+installing to a platform-specific directory under Git's common directory.
+For an offline install, pass the matching files with `--python-archive` and
+`--numpy-wheel`. The staged install disables pip configuration files. The
+review smoke check and Living Mind track pass their invoking interpreter
+to the wrapper, so they work without a separate `python3.15` on `PATH`.
+For a direct wrapper call in that environment, set
+`FOUNDATION_TOOLING_BOOTSTRAP_PYTHON` to the absolute path of your Python
+3.15 executable. The wrapper verifies the pinned interpreter digest before
+launch. Full review passes the selected certificate interpreter to
+`ci/check.sh` separately. On reuse, the wrapper also checks isolation
+flags, NumPy version and import origin. Use a clean installation
+for qualification. Reuse does not re-hash the entire library tree.
+
+Multiwell V2 records the exact binary64 eigenvalue extrema for 15 cases.
+Different numerical libraries can round the same spectrum differently.
+[The synthetic check](../ci/multiwell_v2_numeric_witness.py) verifies the
+model source, graph, edge curvatures, original census and host-specific
+census by exact digest. Rational elimination on the weighted Laplacian
+bounds each minimum and maximum within `1e-14` of both recorded values.
+A changed digest still fails even inside that interval.
+
+The separate P2 regression checks the eight transient endpoints, the final
+association, and the completed endpoints. On the pinned Linux profile, the
+first transient endpoint and final association differ from the historical
+bytes. The test requires the original rejection token
+`P2_RULE_ENDPOINT_REPLAY_MISMATCH` in that case. The Apple silicon profile
+requires the historical endpoint and association digests.
+
+The [custody test](../tests/test_multiwell_history.py) checks the four
+archived output files against reviewed commit `1e8ee407a65a5f406380d318403fee6750e390bf`
+and the 17 source hashes against execution authority
+`a18f7e04bbf17cea79b893c49aca849bc70059bf`. Historical numerical replay
+requires those original sources, the original sealed corpus and its approved
+research runtime. Running the historical validator from a newer checkout
+changes its source manifest. The 3.15 tooling grants no production
+publication, recovery, or scientific credit.
 
 ## Quick diagnosis for full and Living Mind reviews
 

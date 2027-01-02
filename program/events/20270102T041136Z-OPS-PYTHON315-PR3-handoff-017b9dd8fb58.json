@@ -1,0 +1,24 @@
+{
+  "actor": "codex-foundation-pr3-owner",
+  "at": "2027-01-02T04:11:36.581549Z",
+  "branch": "codex/foundation-pr3-registration",
+  "commit": "801ea906bad4d28728055656186c89715b340cec",
+  "content_sha256": "017b9dd8fb58e0bfcc5b1375c4460d584a619f41c35caf1a5238bca1caafd4e9",
+  "id": "20270102T041136Z-OPS-PYTHON315-PR3-handoff-017b9dd8fb58",
+  "kind": "handoff",
+  "packet": "OPS-PYTHON315-PR3",
+  "payload": {
+    "dirty_paths": [],
+    "model": "unspecified",
+    "next_actions": [
+      "Reconcile the preliminary finding and obtain an authorized operations slot before the normal proposed-stage transition and full review."
+    ],
+    "provider": "openai",
+    "role": "author",
+    "session": "20270102T041133Z-codex-foundation-pr3-owner-7b4d2704",
+    "status": "blocked",
+    "summary": "Scoped Foundation PR #3 and assigned a fresh independent GPT-6.2 Sol referee. No active operations slot is available for proposal. The preliminary referee identified remaining signal identity work.",
+    "validation": []
+  },
+  "schema_version": 1
+}

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -48,10 +49,49 @@ class MultiwellModelTests(unittest.TestCase):
         self.assertEqual(pre.row_receipts(), post.row_receipts()[:4])
 
     def test_full_prefix_structural_census_and_helmert(self) -> None:
-        rows = model.validate_structural_census()
+        if sys.version_info[:3] == (3, 15, 3):
+            from ci import multiwell_v2_numeric_witness as witness
+
+            rows = witness.validate_structural_census()
+            expected_digest = witness.CENSUS_SHA256[witness.exact_tooling.HOST]
+            with self.assertRaisesRegex(model.MultiwellError, "full structural census digest"):
+                model.validate_structural_census()
+
+            modified = deepcopy(rows)
+            key = "transverse_min_eigenvalue"
+            modified[0][key] = float(np.nextafter(modified[0][key], np.inf))
+            with patch.object(model, "structural_census", return_value=modified):
+                with self.assertRaisesRegex(model.MultiwellError, "synthetic structural census digest"):
+                    witness.validate_structural_census()
+
+            prefix, address, minimum, maximum = witness.ORIGINAL_EXTREMA[0]
+            changed_original = (
+                (prefix, address, float(np.nextafter(minimum, np.inf)), maximum),
+                *witness.ORIGINAL_EXTREMA[1:],
+            )
+            with patch.object(witness, "ORIGINAL_EXTREMA", changed_original):
+                with self.assertRaisesRegex(model.MultiwellError, "original structural census digest"):
+                    witness.validate_structural_census()
+
+            edge_second_derivative = model._edge_second_derivative
+
+            def changed_edge_curvature(*args: object) -> np.ndarray:
+                weights = edge_second_derivative(*args)
+                weights[0] = np.nextafter(weights[0], np.inf)
+                return weights
+
+            with (
+                patch.object(model, "structural_census", return_value=rows),
+                patch.object(model, "_edge_second_derivative", side_effect=changed_edge_curvature),
+            ):
+                with self.assertRaisesRegex(model.MultiwellError, "edge curvature digest"):
+                    witness.validate_structural_census()
+        else:
+            rows = model.validate_structural_census()
+            expected_digest = model.EXPECTED_STRUCTURAL_CENSUS_SHA256
         self.assertEqual(
             model.sha256_bytes(model.stable_json_bytes(rows)),
-            model.EXPECTED_STRUCTURAL_CENSUS_SHA256,
+            expected_digest,
         )
         observed = min(rows, key=lambda row: row["transverse_min_eigenvalue"])
         self.assertEqual((observed["prefix"], observed["address"]), (3, 2))
@@ -442,11 +482,20 @@ class MultiwellModelTests(unittest.TestCase):
 
 
 class SyntheticRunnerTests(unittest.TestCase):
+    def test_successor_cannot_enter_governed_runtime(self) -> None:
+        with (
+            patch.object(runner.sys, "version_info", (3, 15, 3)),
+            self.assertRaisesRegex(model.MultiwellError, "exact CPython 3.12.11"),
+        ):
+            runner.require_execution_runtime(governed=True)
+
     def test_synthetic_runner_emits_only_compact_two_file_source_check(self) -> None:
+        successor = sys.version_info[:3] != (3, 12, 11)
+        wrapper = "run_exact_tooling.sh" if successor else "run_exact_python.sh"
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "synthetic-result"
             command = [
-                str(ROOT / "experiments/lm_core/run_exact_python.sh"),
+                str(ROOT / "experiments/lm_core" / wrapper),
                 str(HERE / "runner.py"),
                 "--mode",
                 "synthetic",
@@ -467,7 +516,9 @@ class SyntheticRunnerTests(unittest.TestCase):
                 "EXPERIMENT_JOURNAL.md",
                 "result.json",
             ])
-            result = validate_results.validate_result(out / "result.json", governed=False)
+            result = validate_results.validate_result(
+                out / "result.json", governed=False, successor_synthetic=successor
+            )
             expected_stdout = (
                 json.dumps(
                     {
@@ -493,7 +544,9 @@ class SyntheticRunnerTests(unittest.TestCase):
             result_path.write_bytes(model.stable_json_bytes(guard_tamper))
             result_path.chmod(0o444)
             with self.assertRaisesRegex(model.MultiwellError, "source-guard receipt"):
-                validate_results.validate_result(result_path, governed=False)
+                validate_results.validate_result(
+                    result_path, governed=False, successor_synthetic=successor
+                )
 
             predicate_tamper = json.loads(json.dumps(result))
             predicate_tamper["units"][0]["predicates"]["direct_return"] = not predicate_tamper[

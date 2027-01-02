@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Run ordinary Living Mind tests while delegating sealed publisher tests.
+"""Run ordinary Living Mind tests and delegate the exact numerical suites.
 
-The result-publisher tests exercise a production runtime boundary that accepts
-only Foundation's authenticated, isolated CPython.  They are represented in
-this ordinary suite by the small proxy in
-``test_scientific_result_publisher_runtime``; that single proxy launches both
-protected modules through the exact runtime wrapper.
+One proxy launches the publisher, cue and nested Multiwell tests under the
+authenticated tooling runtime. Production publication and recovery still
+require their original research runtime.
 """
 
 from __future__ import annotations
@@ -21,6 +19,8 @@ TEST_DIRECTORY = REPO_ROOT / "experiments/lm_core/tests"
 EXACT_RUNTIME_MODULES = (
     "test_scientific_result_publisher",
     "test_cue_v14_publisher_binding",
+    "test_cue_association_frontier_route",
+    "test_cue_association_rule_probe",
 )
 EXACT_RUNTIME_PROXY = (
     "test_scientific_result_publisher_runtime."
