@@ -65,6 +65,7 @@
     "experiments/lm_core/nursery_multiwell_append_recall_v2/validate_results.py",
     "experiments/lm_core/reconciliation/control_plane_measurement/measure_foundation_tests.py",
     "experiments/lm_core/reconciliation/control_plane_measurement/measure_gate.py",
+    "experiments/lm_core/reconciliation/formal_map/formal_declaration_map.json",
     "experiments/lm_core/run_exact_tooling.sh",
     "experiments/lm_core/tests/test_control_plane_measurement.py",
     "experiments/lm_core/tests/test_cue_association_frontier_route.py",
