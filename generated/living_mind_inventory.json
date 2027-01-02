@@ -218613,14 +218613,14 @@
       "tracked_at_head": true
     },
     {
-      "bytes": 136502,
+      "bytes": 138579,
       "categories": [
         "lm_core"
       ],
-      "git_blob_oid": "ab4ddcfc575a909c05895bae3928e323235df454",
+      "git_blob_oid": "2d353b28b3c7430394ffaa13f207866d37cc727a",
       "ledger_record_ids": [],
       "path": "experiments/lm_core/reconciliation/control_plane_measurement/measure_gate.py",
-      "sha256": "9539b830377e175de6ad92f2df4b93d0db2ed11d7165eada50f82a5b1a8b9dc1",
+      "sha256": "97291f3ace9d5c3531d44e7e9d7eee76c9b2c4ca9d088604cbe65e793f9d2521",
       "tracked_at_head": true
     },
     {
@@ -241336,14 +241336,14 @@
       "tracked_at_head": true
     },
     {
-      "bytes": 95763,
+      "bytes": 96711,
       "categories": [
         "lm_core"
       ],
-      "git_blob_oid": "2817ebaaa48cd97a2a29691dc3936622558987b6",
+      "git_blob_oid": "9cb3f58f4af9618bd1c08f290c75b8ecbee8ee77",
       "ledger_record_ids": [],
       "path": "experiments/lm_core/tests/test_control_plane_measurement.py",
-      "sha256": "edc5a26585f9318398ec9c15c38d305629d7c1970469adf36ff81a13616e9b05",
+      "sha256": "e135633c51066a10041b27a86630e19f7c9610e237788b69b1715cfe8df36e18",
       "tracked_at_head": true
     },
     {
@@ -241369,14 +241369,14 @@
       "tracked_at_head": true
     },
     {
-      "bytes": 14588,
+      "bytes": 14945,
       "categories": [
         "lm_core"
       ],
-      "git_blob_oid": "546ab30c542af94d75c36689e4a02e5db64b1b28",
+      "git_blob_oid": "d7f0eb3509253844025d95d387b83b7e028501c3",
       "ledger_record_ids": [],
       "path": "experiments/lm_core/tests/test_cue_association_frontier_route.py",
-      "sha256": "c5220a315e2c5920ea67fb31eda3794f636b88de972983405a5e1653a271a95e",
+      "sha256": "081acf6ed09e39e8f6c2fdebdacaddafa1e13f86fa4f9b716c3fea223c755c05",
       "tracked_at_head": true
     },
     {
