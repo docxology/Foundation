@@ -1,0 +1,17 @@
+{
+  "actor": "foundation-intake-author",
+  "at": "2027-01-02T04:11:29.685198Z",
+  "branch": "codex/foundation-pr3-registration",
+  "commit": "41994f439170fd10ab12cc9fe8ae8d7d45ba5cac",
+  "content_sha256": "552bed5a4dd9faac3046d3b3c5b827112921fb2be049049f60aa5c705cc1fa94",
+  "id": "20270102T041129Z-OPS-PYTHON315-PR3-decision-552bed5a4dd9",
+  "kind": "decision",
+  "packet": "OPS-PYTHON315-PR3",
+  "payload": {
+    "action": "packet-created",
+    "reason": "Register the owner-authorized Foundation PR #3 integration work and independent referee without taking an active operations slot.",
+    "session": "20270102T041128Z-foundation-intake-author-2d051b2a",
+    "stage": "scout"
+  },
+  "schema_version": 1
+}
