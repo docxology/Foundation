@@ -1,0 +1,24 @@
+{
+  "actor": "codex-foundation-pr3-owner",
+  "at": "2027-01-02T04:20:47.499477Z",
+  "branch": "codex/foundation-pr3-registration",
+  "commit": "6acfe45588a28db066f40b88a1f112e558681bac",
+  "content_sha256": "bb3f193c5875fd8225134b3632e0ba4d5838876cdc910492008daf5120439a17",
+  "id": "20270102T042047Z-OPS-PYTHON315-PR3-handoff-bb3f193c5875",
+  "kind": "handoff",
+  "packet": "OPS-PYTHON315-PR3",
+  "payload": {
+    "dirty_paths": [],
+    "model": "unspecified",
+    "next_actions": [
+      "Regenerate the two bound indexes from the final committed packet and event snapshot. Keep both active operations packets and leave this packet in scout."
+    ],
+    "provider": "openai",
+    "role": "author",
+    "session": "20270102T042044Z-codex-foundation-pr3-owner-12cc853f",
+    "status": "blocked",
+    "summary": "The scout changes only operations custody. Its committed event advances the generated formal snapshot; render after committing this handoff to keep the snapshot deterministic.",
+    "validation": []
+  },
+  "schema_version": 1
+}
