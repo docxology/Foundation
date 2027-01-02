@@ -501,9 +501,12 @@ def git_bytes(observer: ObserverProcesses, repo: Path, *args: str) -> bytes:
 
 def repository_snapshot(observer: ObserverProcesses, repo: Path) -> dict[str, Any]:
     status = git_bytes(observer, repo, "status", "--porcelain=v1")
+    head, tree = git_bytes(
+        observer, repo, "rev-parse", "HEAD", "HEAD^{tree}"
+    ).decode("ascii").splitlines()
     return {
-        "head": git_bytes(observer, repo, "rev-parse", "HEAD").decode().strip(),
-        "tree": git_bytes(observer, repo, "rev-parse", "HEAD^{tree}").decode().strip(),
+        "head": head,
+        "tree": tree,
         "status_porcelain_v1": {
             "bytes": len(status),
             "sha256": hashlib.sha256(status).hexdigest(),
@@ -2589,6 +2592,8 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
     timed_out = False
     timeout_term_sent_at: float | None = None
     timeout_kill_sent = False
+    timeout_kill_attempted = False
+    timeout_pidfds: dict[int, int] = {}
     post_exit_cleanup = False
     post_exit_term_attempted = False
     post_exit_kill_attempted = False
@@ -2619,7 +2624,7 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
             root_rusage = waited_usage
             proc.returncode = returncode
 
-    def take_rss_sample() -> None:
+    def take_rss_sample() -> set[int]:
         nonlocal rss_peak_bytes, rss_peak_processes, rss_samples
         try:
             rss_bytes, process_count, rss_error, measured_pids = sample_process_tree(
@@ -2630,7 +2635,7 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
             rss_samples += 1
             if len(rss_errors) < 10:
                 rss_errors.append("observer_process_failure")
-            return
+            return set()
         known_measured_pids.update(measured_pids)
         rss_samples += 1
         if rss_bytes is not None:
@@ -2638,6 +2643,17 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
             rss_peak_processes = max(rss_peak_processes, process_count)
         elif rss_error and len(rss_errors) < 10:
             rss_errors.append(rss_error)
+        return measured_pids
+
+    def signal_timeout_pidfds(signum: int) -> bool:
+        sent = False
+        for fd in timeout_pidfds.values():
+            try:
+                signal.pidfd_send_signal(fd, signum)
+            except ProcessLookupError:
+                continue
+            sent = True
+        return sent
 
     try:
         proc = hooks.original_popen()(
@@ -2712,18 +2728,39 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
             ):
                 timed_out = True
                 timeout_term_sent_at = now
-                take_rss_sample()
+                observed = take_rss_sample()
+                if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"):
+                    for pid in observed - {proc.pid}:
+                        try:
+                            timeout_pidfds[pid] = os.pidfd_open(pid)
+                        except OSError:
+                            # Process exited or this host cannot open the handle.
+                            continue
+                    if timeout_pidfds:
+                        # Confirm ancestry after opening the handles. Later cleanup
+                        # uses the handles, which cannot target recycled PIDs.
+                        confirmed = take_rss_sample()
+                        for pid in timeout_pidfds.keys() - confirmed:
+                            os.close(timeout_pidfds.pop(pid))
                 signal_processes(known_measured_pids | {proc.pid}, signal.SIGTERM)
+            can_escalate_timeout = returncode is None or bool(
+                timeout_pidfds and selector.get_map()
+            )
             if (
                 timed_out
                 and timeout_term_sent_at is not None
                 and now - timeout_term_sent_at >= 2.0
-                and returncode is None
-                and not timeout_kill_sent
+                and can_escalate_timeout
+                and not timeout_kill_attempted
             ):
-                timeout_kill_sent = signal_processes(
-                    known_measured_pids | {proc.pid}, signal.SIGKILL
-                )
+                timeout_kill_attempted = True
+                # Bound descendants are signalled only through their handles.
+                timeout_kill_sent = signal_timeout_pidfds(signal.SIGKILL)
+                if returncode is None:
+                    timeout_kill_sent |= signal_processes(
+                        (known_measured_pids - timeout_pidfds.keys()) | {proc.pid},
+                        signal.SIGKILL,
+                    )
 
             if returncode is not None and post_exit_at is None:
                 post_exit_at = now
@@ -2735,8 +2772,10 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
                 and not post_exit_term_attempted
             ):
                 post_exit_term_attempted = True
-                post_exit_cleanup = signal_processes(
-                    known_measured_pids - {proc.pid}, signal.SIGTERM
+                post_exit_cleanup = signal_timeout_pidfds(signal.SIGTERM)
+                post_exit_cleanup |= signal_processes(
+                    known_measured_pids - {proc.pid} - timeout_pidfds.keys(),
+                    signal.SIGTERM,
                 )
             if (
                 returncode is not None
@@ -2746,7 +2785,11 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
                 and not post_exit_kill_attempted
             ):
                 post_exit_kill_attempted = True
-                signal_processes(known_measured_pids - {proc.pid}, signal.SIGKILL)
+                signal_timeout_pidfds(signal.SIGKILL)
+                signal_processes(
+                    known_measured_pids - {proc.pid} - timeout_pidfds.keys(),
+                    signal.SIGKILL,
+                )
             if (
                 returncode is not None
                 and selector.get_map()
@@ -2766,7 +2809,12 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
                     deadlines.append(job_control_signal_deadline)
             if timeout_deadline is not None and not timed_out:
                 deadlines.append(timeout_deadline)
-            if timed_out and timeout_term_sent_at is not None and not timeout_kill_sent:
+            if (
+                can_escalate_timeout
+                and timed_out
+                and timeout_term_sent_at is not None
+                and not timeout_kill_attempted
+            ):
                 deadlines.append(timeout_term_sent_at + 2.0)
             if post_exit_at is not None and selector.get_map():
                 if not post_exit_term_attempted:
@@ -2824,6 +2872,8 @@ def run_gate(args: argparse.Namespace) -> tuple[int, int | None, Path]:
 
         poll_root()
     finally:
+        for fd in timeout_pidfds.values():
+            os.close(fd)
         if proc is not None and returncode is None:
             signal_processes(known_measured_pids | {proc.pid}, signal.SIGTERM)
             reap_deadline = time.monotonic() + 2.0

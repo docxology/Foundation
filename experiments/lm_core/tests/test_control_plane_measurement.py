@@ -102,7 +102,7 @@ class ControlPlaneMeasurementTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, temporary, True)
         return temporary
 
-    def new_repository(self) -> Path:
+    def new_repository(self, *, index_history: bool = False) -> Path:
         """Own intentional Git drift outside the enclosing review checkout."""
         repo = (self.new_temporary() / "repository").resolve()
         self.assertFalse(repo.is_relative_to(REPO.resolve()))
@@ -132,6 +132,13 @@ class ControlPlaneMeasurementTests(unittest.TestCase):
         ):
             subprocess.run([*git, *command], check=True, capture_output=True)
         self.assertTrue((repo / ".git").is_dir())
+        if index_history:
+            # Index the exact fixture HEAD, even when no ref names that commit.
+            fixture_head = subprocess.check_output([*git, "rev-parse", "HEAD"])
+            subprocess.run(
+                [*git, "commit-graph", "write", "--stdin-commits", "--changed-paths"],
+                input=fixture_head, check=True, capture_output=True,
+            )
         return repo
 
     def synthetic_verify_run(
@@ -737,9 +744,7 @@ class ControlPlaneMeasurementTests(unittest.TestCase):
         self.assertFalse(receipt["command"]["session_and_process_group_changed"])
 
     def test_timeout_returns_124_and_cleans_root(self) -> None:
-        # Use the same audited sparse checkout as the descendant test. Prepare
-        # it outside the deadline, then time the entire real wrapper invocation.
-        repo = self.new_repository()
+        repo = self.new_repository(index_history=True)
         started = time.monotonic()
         completed, receipt, _ = self.run_gate(
             "import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(30)",
@@ -863,18 +868,19 @@ class ControlPlaneMeasurementTests(unittest.TestCase):
     def test_timeout_kills_setsid_descendant_holding_pipe(self) -> None:
         # Keep the cleanup deadline independent of the growing event archive.
         # The sparse fixture retains the real audit history and observer checks.
-        repo = self.new_repository()
+        repo = self.new_repository(index_history=True)
         temporary = self.new_temporary()
         pid_path = temporary / "descendant-pid"
-        descendant = (
-            "import os,signal,time;os.setsid();"
-            "signal.signal(signal.SIGTERM,signal.SIG_IGN);"
-            "open(os.sys.argv[1],'w').write(str(os.getpid()));time.sleep(30)"
-        )
+        # Popen completes setsid and exec before returning the child's PID.
+        # The native child inherits TERM ignore and both captured pipes.
         root = (
-            "import subprocess,sys,time;"
-            f"subprocess.Popen([sys.executable,'-c',{descendant!r},sys.argv[1]]);"
-            "time.sleep(30)"
+            "import signal, subprocess, sys, time\n"
+            "previous = signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "child = subprocess.Popen(['/bin/sleep', '30'], start_new_session=True)\n"
+            "with open(sys.argv[1], 'w') as pid_file:\n"
+            "    pid_file.write(str(child.pid))\n"
+            "signal.signal(signal.SIGTERM, previous)\n"
+            "time.sleep(30)\n"
         )
         argv = self.gate_argv(
             temporary,
@@ -907,6 +913,15 @@ class ControlPlaneMeasurementTests(unittest.TestCase):
         receipt = json.loads(next(temporary.glob("gate-*.json")).read_text())
         self.assertFalse(receipt["outcome"]["forced_pipe_close"])
         self.assertTrue(receipt["outcome"]["child_streams_complete"])
+        if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"):
+            try:
+                own_pidfd = os.pidfd_open(os.getpid())
+            except OSError:
+                pass  # This kernel cannot exercise the Linux-specific escalation.
+            else:
+                os.close(own_pidfd)
+                self.assertTrue(receipt["outcome"]["timeout_sigkill_sent"])
+                self.assertFalse(receipt["outcome"]["post_exit_kill_attempted"])
 
     def test_dual_stream_writers_do_not_starve_either_fd(self) -> None:
         size = 1024 * 1024

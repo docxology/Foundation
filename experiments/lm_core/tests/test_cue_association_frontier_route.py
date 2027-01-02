@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -24,6 +25,26 @@ from experiments.lm_core.nursery_cue_association_frontier_v1 import model, runne
 
 
 class CueAssociationFrontierRouteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.synthetic_prereg = json.loads(
+            (PROJECT_ROOT / runner.PREREG_RELATIVE).read_text(encoding="utf-8")
+        )
+        # Compute the same synthetic corpus once. Each test gets a private
+        # copy and still creates and validates its own sealed repository.
+        cls.synthetic_result = runner.build_result(
+            (model.SYNTHETIC_SEED,),
+            governed=False,
+            pulse_duration=0.02,
+            release_duration=0.02,
+            direct_duration=0.02,
+            direct_replicates=2,
+            deadline=time.monotonic() + 120.0,
+            activity=None,
+            prereg=cls.synthetic_prereg,
+            successor_synthetic=sys.version_info[:2] == (3, 15),
+        )
+
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(
             prefix="cue-association-route-test-"
@@ -62,9 +83,7 @@ class CueAssociationFrontierRouteTests(unittest.TestCase):
             capture_output=True,
         )
         self.authority_commit = self.git("rev-parse", "HEAD")
-        self.prereg = json.loads(
-            (PROJECT_ROOT / runner.PREREG_RELATIVE).read_text(encoding="utf-8")
-        )
+        self.prereg = copy.deepcopy(self.synthetic_prereg)
         self.work_id = "lmw2-" + "c" * 32
         self.work_spec_sha256 = "d" * 64
         self.spec = {
@@ -113,18 +132,7 @@ class CueAssociationFrontierRouteTests(unittest.TestCase):
             "command_id": publisher.NURSERY_CUE_ASSOCIATION_COMMAND_ID,
             "cwd": ".",
         }
-        result = runner.build_result(
-            (model.SYNTHETIC_SEED,),
-            governed=False,
-            pulse_duration=0.02,
-            release_duration=0.02,
-            direct_duration=0.02,
-            direct_replicates=2,
-            deadline=time.monotonic() + 120.0,
-            activity=None,
-            prereg=self.prereg,
-            successor_synthetic=sys.version_info[:2] == (3, 15),
-        )
+        result = copy.deepcopy(self.synthetic_result)
         # Only the outer publisher envelope is under test here. The actual
         # authority validator remains hostile-tested below and rejects this
         # one-unit synthetic corpus when governed=True.
