@@ -78,6 +78,7 @@
     "generated/program_graph.json",
     "generated/program_status.md",
     "program/events/*-OPS-PYTHON315-PR3-*.json",
+    "program/events/20270102T041131Z-OPS-INTAKE-handoff-cf2041c3e216.json",
     "program/packets/OPS-PYTHON315-PR3.json",
     "pyproject.toml",
     "tests/test_exact_tooling.py",
